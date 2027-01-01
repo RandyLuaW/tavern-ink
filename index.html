@@ -31,7 +31,7 @@
 </head>
 <body>
 <header>
-  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#226353"/><path d="M7 24q5-4 11 1 5-5 11-2M8 20v-9q5 0 8 3m4 5Q20 8 30 6q-1 10-10 13l-3 4" stroke="#fffbe9" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>译笺</div>
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9.5" fill="var(--accent-fill)"/><path d="M9 24.5c3.5-2.6 6.8-1.4 9 .7 2.2-2.1 5.5-3.3 9-.7M10.5 21v-8.8c2.9.2 5.4 1.2 7.5 3M21 17.5c.8-5.4 4.1-8.7 8.8-9.8-.9 5.5-3.9 8.9-9.1 10.6l-2.7 3.7" stroke="#f7faf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>译笺</div>
   <span class="sub">SillyTavern 汉化工作台</span>
   <div class="grow"></div>
   <button class="bare" id="home" hidden>项目首页</button>
@@ -46,16 +46,32 @@
 <main id="intro">
   <article>
     <div class="hero">
-      <svg class="hill" viewBox="0 0 550 235" aria-hidden="true">
-        <circle cx="370" cy="81" r="45" fill="#dd946b"/>
-        <path fill="#d2dfd4" d="M0 216Q51 167 100 161T209 105L257 128 333 89 415 140 550 75V235H0"/>
-        <path fill="#99bcb0" d="M34 231L138 163 197 183 299 119 364 162 483 104 550 142V235Z"/>
-        <path fill="#659689" d="M0 233Q73 231 144 190L181 205Q242 185 298 158L370 191 432 154 550 174V235Z"/>
-        <path fill="#326a5c" d="M0 235Q158 234 240 209T362 208Q439 183 550 96V235Z"/>
-        <g fill="#214f43"><path id="pine" d="M0 0l-6 17 4-1-9 16 6-2-10 16 13-3v10h4V43l13 3L5 30l6 2-9-16 4 1Z" transform="translate(447 141)"/>
-        <path d="M217 235Q287 201 339 218T550 137V235Z"/>
-        <use href="#pine" x="33" y="-18"/><use href="#pine" x="49" y="-4"/><use href="#pine" x="72" y="-48"/><use href="#pine" x="-24" y="26"/></g>
-        <g fill="none" stroke="#346355" stroke-width="2" stroke-linecap="round"><path d="M197 58q9-2 14 5 1-6 11-10m13-11q6 0 10 4 2-4 9-6m-110 61q5 0 9 4 2-5 8-6"/></g>
+      <svg class="hill" viewBox="0 0 480 240" aria-hidden="true">
+        <defs>
+          <linearGradient id="inkGlow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.20"/>
+            <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.02"/>
+          </linearGradient>
+          <linearGradient id="inkRidge" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.14"/>
+            <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.03"/>
+          </linearGradient>
+        </defs>
+        <circle cx="338" cy="78" r="42" fill="var(--accent)" fill-opacity="0.09"/>
+        <circle cx="338" cy="78" r="26" fill="var(--accent)" fill-opacity="0.11"/>
+        <path d="M20 240C108 176 168 158 242 126C318 93 386 118 480 68V240Z" fill="url(#inkRidge)"/>
+        <path d="M0 240C96 202 158 192 238 158C318 124 378 152 480 112V240Z" fill="url(#inkGlow)"/>
+        <g fill="none" stroke="var(--accent)" stroke-linecap="round">
+          <path d="M36 226C124 166 184 150 256 120C328 90 392 114 480 70" stroke-opacity="0.22" stroke-width="1.2"/>
+          <path d="M12 240C104 200 166 190 244 156C322 122 384 148 480 112" stroke-opacity="0.34" stroke-width="1.4"/>
+          <path d="M120 240C208 210 278 216 356 184C408 163 446 168 480 156" stroke-opacity="0.24" stroke-width="1.2"/>
+        </g>
+        <g fill="none" stroke="var(--line-strong)" stroke-width="1" stroke-linecap="round">
+          <rect x="296" y="138" width="68" height="46" rx="8" fill="var(--surface)" fill-opacity="0.72"/>
+          <path d="M310 154h38M310 163h26M310 172h32"/>
+          <rect x="348" y="158" width="76" height="50" rx="8" fill="var(--surface)" fill-opacity="0.88"/>
+          <path d="M362 174h44M362 183h30M362 192h38" stroke="var(--accent)" stroke-opacity="0.55"/>
+        </g>
       </svg>
       <div><small>角色卡 &nbsp; / &nbsp; 世界书 &nbsp; / &nbsp; 聊天补全预设</small>
       <h1>给酒馆，添一份中文。</h1>

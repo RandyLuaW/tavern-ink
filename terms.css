@@ -1,37 +1,209 @@
-#termDialog{width:min(1100px,96vw);max-height:92vh;padding:22px 26px 0}
-#termDialog .tbar,.tsteps,.tsteps>div,.tLinks{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-#termDialog h2{font-size:21px}
-#termDialog span,.tHint,#termDialog summary,#tFileName{font-size:13px;color:var(--sub)}
-#termDialog summary{cursor:pointer;margin:12px 0;color:var(--accent)}
-#termDialog pre{max-height:200px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
-.tsteps{background:var(--wash);padding:14px;border-radius:12px;margin-bottom:14px}
-.tsteps>div{flex:1 1 200px;align-items:stretch;flex-direction:column;text-align:center;min-width:0;overflow-wrap:anywhere}
-#world{flex:1 1 300px;margin:0}
-#mode{max-width:100%}
-#termDialog textarea{resize:vertical}
-#tRows{min-height:60px;color:var(--sub);padding:4px 0}
-.tEntry{display:grid;align-items:center;grid-template-columns:20px 1fr 1fr .6fr 1.65fr auto;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
-.tEntry input,.tEntry textarea,.tEntry button{margin:0;padding:7px}
-.tEntry input[type=checkbox]{height:16px;width:16px;accent-color:var(--accent)}
-.tEntry textarea{height:54px;font-size:13px}
-.tLinks{grid-column:2/-1}
-.tLinks a{color:var(--accent);font-size:13px;overflow-wrap:anywhere}
-#tFooter{position:sticky;bottom:0;padding:10px 0;background:var(--paper);border-top:1px solid var(--line);min-height:44px}
-#tMessage{overflow-wrap:anywhere;max-width:85%}
-@media(max-width:880px){
- header{height:auto;flex-wrap:wrap;padding:10px;gap:5px}
- header .sub{display:none}
- #termDialog{padding:16px 14px 0}
- .tEntry{grid-template-columns:20px 1fr 1fr}
- .tEntry textarea{grid-column:2/-1}
- .tEntry button{grid-column:3;grid-row:2}
- .tEntry input:nth-child(4){grid-column:2}
+/* 专属术语库弹窗与译前核实 */
+#termDialog {
+  width: min(1100px, 96vw);
+  max-height: 92dvh;
+  padding: 22px 26px 0;
 }
 
-#preflight{background:var(--wash);border-radius:10px;padding:10px 14px}
-#preflight label{margin:0}
-#verifyFirst{display:inline;width:auto;accent-color:var(--accent)}
-#preflight summary{cursor:pointer;font-size:13px}
-#researchList{max-height:110px;overflow:auto}
-#tFooter{flex-wrap:nowrap}
-#tStop{flex-shrink:0}
+#termDialog .tbar, .tsteps, .tsteps > div, .tLinks {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+#termDialog h2 {
+  font-size: 1.28rem;
+}
+
+#termDialog span, .tHint, #termDialog summary, #tFileName {
+  font-size: 0.88rem;
+  color: var(--sub);
+}
+
+#termDialog summary {
+  cursor: pointer;
+  margin: 12px 0 8px;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+#termDialog pre {
+  max-height: 200px;
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
+.tsteps {
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: var(--r-lg);
+  margin: 12px 0 14px;
+  gap: 12px;
+}
+
+.tsteps > div {
+  flex: 1 1 200px;
+  align-items: stretch;
+  flex-direction: column;
+  text-align: center;
+  min-width: 0;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.tsteps > div span {
+  font-size: 0.82rem;
+}
+
+#world {
+  flex: 1 1 300px;
+  margin: 0;
+}
+
+#mode {
+  max-width: 100%;
+}
+
+#termDialog textarea {
+  resize: vertical;
+}
+
+#tRows {
+  min-height: 60px;
+  color: var(--sub);
+  padding: 4px 0 12px;
+}
+
+.tEntry {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 22px 1fr 1fr 0.6fr 1.65fr auto;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.tEntry input:not([type="checkbox"]), .tEntry textarea {
+  margin: 0;
+  padding: 7px 9px;
+  min-height: 36px;
+}
+
+.tEntry button {
+  margin: 0;
+  padding: 6px 10px;
+  min-height: 34px;
+}
+
+.tEntry input[type="checkbox"] {
+  height: 16px;
+  width: 16px;
+  margin: 0 auto;
+}
+
+.tEntry textarea {
+  height: 52px;
+  font-size: 0.88rem;
+}
+
+.tLinks {
+  grid-column: 2 / -1;
+}
+
+.tLinks a {
+  color: var(--accent-text);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#tFooter {
+  position: sticky;
+  bottom: 0;
+  flex-wrap: nowrap;
+  padding: 12px 0 14px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  min-height: 48px;
+}
+
+#tMessage {
+  overflow-wrap: anywhere;
+  max-width: 85%;
+}
+
+#tStop {
+  flex-shrink: 0;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+#tStop:hover:not(:disabled) {
+  background: var(--warn-soft-hover);
+}
+
+/* 确认翻译弹窗内的译前核实区块 */
+#preflight {
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  margin-top: 12px;
+}
+
+#preflight label {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+#verifyFirst {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+#preflight summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+  color: var(--accent-text);
+  font-weight: 560;
+}
+
+#researchList {
+  max-height: 110px;
+  overflow: auto;
+}
+
+@media (max-width: 880px) {
+  #termDialog {
+    padding: 16px 14px 0;
+  }
+  .tEntry {
+    grid-template-columns: 22px 1fr 1fr;
+  }
+  .tEntry textarea {
+    grid-column: 2 / -1;
+  }
+  .tEntry button {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .tEntry input:nth-child(4) {
+    grid-column: 2;
+  }
+}

@@ -1,92 +1,291 @@
+/* 商源与路由弹窗 */
 .pi-modal {
   width: min(1100px, 96vw);
   max-width: 96vw;
-  max-height: 94dvh;
+  max-height: 92dvh;
   padding: 0;
   overscroll-behavior: contain;
 }
+
 .pi-modal form {
   display: flex;
   flex-direction: column;
-  max-height: 94dvh;
+  max-height: 92dvh;
 }
-.pi-modal .pi-title {padding: 16px 24px 12px}
-.pi-modal h2, .pi-modal h3 {margin: 0}
-.pi-modal h3 {font-size: 16px}
-.pi-modal p {margin: 4px 0 0; line-height: 1.5}
-.pi-modal label {margin: 0; min-width: 0; font-size: 13px}
-.pi-modal button {flex-shrink: 0; padding: 8px 12px}
-.pi-modal .bare {padding: 6px 8px}
+
+.pi-modal .pi-title {
+  padding: 18px 24px 14px;
+}
+
+.pi-modal h2, .pi-modal h3 {
+  margin: 0;
+}
+
+.pi-modal h3 {
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.pi-modal p {
+  margin: 4px 0 0;
+  line-height: 1.5;
+  font-size: 0.88rem;
+}
+
+.pi-modal label {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.pi-modal button {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  min-height: 34px;
+  font-size: 0.9rem;
+}
+
+.pi-modal .bare {
+  padding: 5px 8px;
+  min-height: 30px;
+}
+
 .pi-modal input, .pi-modal select {
   width: 100%;
   display: block;
-  margin-top: 4px;
-  height: 40px;
-  padding: 8px 10px;
-  font-size: 14px;
+  margin-top: 5px;
+  height: 38px;
+  padding: 6px 10px;
+  font-size: 0.94rem;
   font-weight: 400;
   text-overflow: ellipsis;
 }
-.pi-modal select {cursor: pointer}
-.pi-modal .pi-error, .pi-modal .pi-remove {color: var(--warn)}
+
+.pi-modal .pi-error, .pi-modal .pi-remove {
+  color: var(--warn);
+}
+
+.pi-modal .pi-remove:hover:not(:disabled) {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
 .pi-panes {
   display: grid;
-  grid-template-columns: minmax(176px, .9fr) minmax(395px, 2.1fr) minmax(210px, 1.1fr);
+  grid-template-columns: minmax(186px, 0.92fr) minmax(390px, 2.08fr) minmax(220px, 1.1fr);
   border-block: 1px solid var(--line);
   overflow: auto;
+  min-height: 0;
 }
-.pi-panes section {min-width: 0; padding: 20px}
-.pi-nav {background: #f3f7f3}
-.pi-modal .pi-nav {padding: 16px 12px}
-.pi-line, .pi-footer {display: flex; align-items: center; gap: 8px}
-.pi-line label, .pi-line h3 {flex: 1}
-.pi-line:has(label) {align-items: flex-end}
-.pi-line:has(label) .bare {margin-bottom: 3px}
+
+.pi-panes section {
+  min-width: 0;
+  padding: 18px 20px;
+}
+
+.pi-nav {
+  background: var(--subtle);
+}
+
+.pi-modal .pi-nav {
+  padding: 16px 12px;
+}
+
+.pi-line, .pi-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pi-line label, .pi-line h3 {
+  flex: 1;
+}
+
+.pi-line:has(label) {
+  align-items: flex-end;
+}
+
+.pi-line:has(label) .bare {
+  margin-bottom: 4px;
+}
+
+.pi-list {
+  max-height: 470px;
+  overflow: auto;
+  padding: 6px 2px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
 .pi-item {
   display: block;
   width: 100%;
   text-align: left;
   background: transparent;
-  border-color: transparent;
-  margin: 4px 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  margin: 3px 0;
+  padding: 9px 11px;
+  min-height: 0;
 }
-.pi-item[aria-pressed=true] {background: var(--paper); color: var(--accent); border-color: #b6cfc4}
+
+.pi-item:hover:not(:disabled) {
+  background: var(--field);
+}
+
+.pi-item[aria-pressed="true"],
+.pi-item[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--surface);
+  color: var(--accent-text);
+  border-color: var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
 .pi-item span, .pi-item strong {
   display: block;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.pi-item span {font-size: 13px; color: var(--sub); font-weight: 400}
-.pi-list {max-height: 470px; overflow: auto; padding: 3px; scrollbar-width: thin}
-.pi-modal .pi-edit {border-inline: 1px solid var(--line); padding-top: 16px}
-.pi-edit > label, .pi-edit > .pi-line + .pi-line, .pi-edit > p + .pi-line, .pi-pair, .pi-triple {margin-top: 12px}
-.pi-edit > label + .pi-line {margin-top: 12px}
-.pi-pair, .pi-triple {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px}
-.pi-triple {grid-template-columns: 1.3fr 1fr 1fr}
-.pi-modal .pi-models {margin-top: 8px; background-color: var(--wash); color: var(--accent)}
-.pi-routes {background-color: #fafbf7}
-.pi-modal .pi-routes label {margin: 18px 0}
-.pi-footer {padding: 12px 24px}
-.pi-modal .pi-footer p {flex: 1; margin: 0}
-@media(max-width: 880px) {
-  .pi-panes {grid-template-columns: minmax(184px,1fr) minmax(0,2.2fr)}
-  .pi-routes {grid-column: 1/-1; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px}
-  .pi-routes h3, .pi-routes p {grid-column: 1/-1}
-  .pi-modal .pi-routes label {margin: 0}
+
+.pi-item strong {
+  font-size: 0.94rem;
+  font-weight: 600;
 }
-@media(max-width: 660px) {
-  .pi-panes {display: block}
-  .pi-panes section, .pi-modal .pi-title, .pi-footer {padding: 12px}
-  .pi-modal .pi-edit {border-inline: 0; border-top: 1px solid var(--line)}
-  .pi-list {display: flex; overflow-x: auto; gap: 4px}
-  .pi-item {width: min(75%,200px)}
-  .pi-footer {flex-wrap: wrap; justify-content: flex-end}
-  .pi-modal .pi-footer p {flex-basis: 100%}
-  .pi-triple {grid-template-columns: repeat(2,minmax(0,1fr))}
-  .pi-triple label:first-child {grid-column: 1/-1}
-  .pi-edit h3 {font-size: 14px}
+
+.pi-item span {
+  font-size: 0.82rem;
+  color: var(--sub);
+  font-weight: 400;
+  margin-top: 2px;
 }
-@media(max-width: 420px) {
-  .pi-pair, .pi-routes {grid-template-columns: minmax(0,1fr)}
+
+.pi-modal .pi-edit {
+  background: var(--surface);
+  border-inline: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.pi-edit > label,
+.pi-edit > .pi-line + .pi-line,
+.pi-edit > p + .pi-line,
+.pi-pair,
+.pi-triple,
+.pi-edit > label + .pi-line {
+  margin-top: 12px;
+}
+
+.pi-pair, .pi-triple {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pi-triple {
+  grid-template-columns: 1.05fr 1.15fr 1.15fr;
+}
+
+#profilesDialog .pi-triple label:nth-child(2) input,
+#profilesDialog .pi-triple label:nth-child(3) input {
+  font-size: 0.86rem;
+  padding: 6px 9px;
+}
+
+.pi-modal .pi-models {
+  margin-top: 8px;
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.pi-modal .pi-models:hover:not(:disabled) {
+  background-color: var(--accent-soft-hover);
+  color: var(--accent-text);
+}
+
+.pi-routes {
+  background: var(--subtle);
+}
+
+.pi-modal .pi-routes label {
+  margin: 16px 0;
+}
+
+.pi-footer {
+  padding: 14px 24px;
+  background: var(--surface);
+}
+
+.pi-modal .pi-footer p {
+  flex: 1;
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--sub);
+}
+
+@media (max-width: 880px) {
+  .pi-panes {
+    grid-template-columns: minmax(180px, 1fr) minmax(0, 2.2fr);
+  }
+  .pi-routes {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+  }
+  .pi-routes h3, .pi-routes p {
+    grid-column: 1 / -1;
+  }
+  .pi-modal .pi-routes label {
+    margin: 0;
+  }
+}
+
+@media (max-width: 660px) {
+  .pi-panes {
+    display: block;
+  }
+  .pi-panes section, .pi-modal .pi-title, .pi-footer {
+    padding: 14px;
+  }
+  .pi-modal .pi-edit {
+    border-inline: 0;
+    border-top: 1px solid var(--line);
+  }
+  .pi-list {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 6px;
+  }
+  .pi-item {
+    width: min(72%, 190px);
+    flex-shrink: 0;
+  }
+  .pi-footer {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .pi-modal .pi-footer p {
+    flex-basis: 100%;
+    margin-bottom: 4px;
+  }
+  .pi-triple {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pi-triple label:first-child {
+    grid-column: 1 / -1;
+  }
+  .pi-edit h3 {
+    font-size: 0.96rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .pi-pair, .pi-routes {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

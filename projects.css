@@ -1,31 +1,99 @@
-#intro{margin-top:clamp(18px,4vh,48px);width:min(94%,1020px)}
-#intro .hero{padding:24px 36px}
-#intro .hill{max-height:100%;width:auto}
-#intro .pad{padding:16px 30px 18px}
-#open{padding:16px;grid-template-columns:40px auto;grid-template-rows:auto auto;justify-content:center;column-gap:14px;row-gap:1px}
-#open svg{grid-row:1/3;align-self:center}
-.samples{margin-top:14px}
-#savedState{display:inline-block;color:var(--accent);font-size:13px;margin-left:8px}
-#oldDraft{margin-top:6px;color:var(--accent);overflow-wrap:anywhere}
-#oldDraft summary{cursor:pointer}
-#oldText{padding:10px;background:var(--wash);white-space:pre-wrap;max-height:120px;overflow:auto}
-#upgradeDialog{width:min(620px,96vw)}
-#keepTerms,#keepAliases{display:inline;width:auto;accent-color:var(--accent)}
-#compareCounts{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;font-size:13px}
-#compareCounts div{background:var(--wash);text-align:center;padding:10px 0;border-radius:10px}
-#compareCounts strong{display:block;font-size:24px;color:var(--accent)}
-#recent{margin-top:24px}
-#desk .actions{flex-wrap:wrap}
-@media(max-width:760px){
-  #intro .hero{padding:18px}
-  #intro .pad{padding:14px}
-  #intro .hill{opacity:.32}
-  #intro .samples{gap:5px;flex-wrap:wrap}
-  #open{grid-template-columns:auto;grid-template-rows:auto auto}
-  #open svg{display:none}
-  #open strong{font-size:16px}
-  #compareCounts{grid-template-columns:repeat(3,1fr)}
-  #desk .top{align-items:stretch;flex-direction:column}
-  #desk .top .actions{justify-content:start;gap:6px}
-  #desk .top button{font-size:13px;padding:8px}
+/* 项目状态、旧版对照与升级比较弹窗 */
+#recent {
+  margin-top: 28px;
+}
+
+#savedState {
+  display: inline-block;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+#savedState:empty {
+  display: none;
+}
+
+#oldDraft {
+  margin-top: 10px;
+  color: var(--accent-text);
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+}
+
+#oldDraft summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+#oldText {
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  white-space: pre-wrap;
+  max-height: 140px;
+  overflow: auto;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+#upgradeDialog {
+  width: min(620px, 94vw);
+}
+
+#upgradeDialog label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#keepTerms, #keepAliases {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+#compareCounts {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin: 14px 0;
+  font-size: 0.84rem;
+  color: var(--sub);
+}
+
+#compareCounts div {
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  text-align: center;
+  padding: 12px 6px;
+  border-radius: var(--r-md);
+}
+
+#compareCounts strong {
+  display: block;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+
+@media (max-width: 760px) {
+  #compareCounts {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }

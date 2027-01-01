@@ -1,40 +1,253 @@
-#checks,.qualityHead,.qualityBar,.qualityFoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#checks{margin-top:12px;color:var(--sub);font-size:13px}
-#checks button,.qualityBar button{padding:6px 12px}
-#checks button:not(.attention){background:var(--wash);border-color:#cbe2d7;color:var(--accent)}
-#checks button:hover{border-color:var(--accent)}
-.attention,#exportAlert,.finding.error strong{color:var(--warn)}
-#desk .split{height:max(460px,calc(100dvh - 292px))}
-#reviewDialog,#bookDialog{width:min(94%,760px);padding:0;max-height:90dvh}
-#reviewDialog[open],#bookDialog[open]{display:flex;flex-direction:column}
-.qualityHead,.qualityFoot{justify-content:space-between;padding:16px 24px}
-.qualityHead{border-bottom:1px solid var(--line)}
-.qualityFoot{border-top:1px solid var(--line);background:#f7faf7;color:var(--sub);font-size:13px}
-.qualityBody{padding:18px 24px;overflow:auto;min-height:0}
-.qualityBody h3{margin:20px 0 4px}
-.qualityBar{padding:10px 0;font-size:13px;color:var(--sub)}
-#compatLine,.aliasLine{display:flex;align-items:center;gap:10px}
-#bookDialog input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:var(--accent);margin:0}
-#aliasRows summary{padding:11px 12px;cursor:pointer;background:var(--wash);border-radius:8px;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
-#aliasRows details{margin-top:8px}
-.aliasLine{padding:7px 10px;border-bottom:1px solid var(--line)}
-.aliasLine input:not([type=checkbox]),.aliasLine span{flex:1;min-width:0;overflow-wrap:anywhere}
-.aliasLine input:not([type=checkbox]){padding:6px 9px;margin:0}
-.aliasLine small{font-size:12px;color:var(--sub);width:68px}
-.aliasLine small.attention{color:var(--warn)}
-#aliasCount{flex:1;min-width:min(230px,100%)}
-#reviewStats{color:var(--accent);font-weight:600;font-size:16px}
-.finding,.exportCheck button{display:grid;gap:4px;width:100%;text-align:left;overflow-wrap:anywhere;margin:6px 0;padding:12px}
-.exportCheck button{background:var(--wash);color:var(--accent);border:0}
-.finding span{font-size:13px;color:var(--sub);font-weight:400}
-.finding.warning strong{color:#855314}
-#aliasPanel .qualityBar{position:sticky;top:-18px;background:var(--paper);border-bottom:1px solid var(--line)}
-@media(max-width:760px){
-  .qualityHead,.qualityFoot,.qualityBody{padding:12px}
-  .qualityFoot{gap:6px}
-  #aliasPanel .qualityBar{top:-12px}
-  .aliasLine{gap:6px;padding:6px 2px}
-  .top .actions{flex-wrap:wrap}
-  #checks{gap:6px}
-  #desk .split{height:auto}
+/* 世界书诊断、中文触发词与译后复检 */
+#checks, .qualityHead, .qualityBar, .qualityFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#checks {
+  margin-top: 12px;
+  color: var(--sub);
+  font-size: 0.88rem;
+}
+
+#checks button {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 0.86rem;
+  border-radius: var(--r-pill);
+}
+
+#checks button:not(.attention) {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+#checks button:not(.attention):hover:not(:disabled) {
+  background: var(--accent-soft-hover);
+}
+
+#checks button.attention {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+#checks button.attention:hover:not(:disabled) {
+  background: var(--warn-soft-hover);
+}
+
+.attention, #exportAlert, .finding.error strong {
+  color: var(--warn);
+}
+
+#reviewDialog, #bookDialog {
+  width: min(94vw, 760px);
+  padding: 0;
+  max-height: 90dvh;
+}
+
+#reviewDialog[open], #bookDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.qualityHead, .qualityFoot {
+  justify-content: space-between;
+  padding: 16px 24px;
+}
+
+.qualityHead {
+  border-bottom: 1px solid var(--line);
+}
+
+.qualityHead h2 {
+  flex: 1;
+}
+
+.qualityFoot {
+  border-top: 1px solid var(--line);
+  background: var(--subtle);
+  color: var(--sub);
+  font-size: 0.86rem;
+}
+
+.qualityBody {
+  padding: 18px 24px;
+  overflow: auto;
+  min-height: 0;
+}
+
+.qualityBody h3 {
+  margin: 18px 0 6px;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.qualityBar {
+  padding: 10px 0;
+  font-size: 0.86rem;
+  color: var(--sub);
+}
+
+.qualityBar button {
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: 0.86rem;
+}
+
+#compatLine, .aliasLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#bookDialog input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin: 0;
+}
+
+#aliasRows details {
+  margin-top: 8px;
+}
+
+#aliasRows summary {
+  padding: 10px 14px;
+  cursor: pointer;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  transition: background-color var(--t-fast) var(--ease);
+}
+
+#aliasRows summary:hover {
+  background: var(--field-hover);
+}
+
+.aliasLine {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.aliasLine input:not([type="checkbox"]), .aliasLine span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.aliasLine input:not([type="checkbox"]) {
+  padding: 6px 9px;
+  min-height: 34px;
+  margin: 0;
+}
+
+.aliasLine small {
+  font-size: 0.8rem;
+  color: var(--sub);
+  width: 72px;
+  text-align: right;
+  font-weight: 500;
+}
+
+.aliasLine small.attention {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+#aliasCount {
+  flex: 1;
+  min-width: min(230px, 100%);
+  font-variant-numeric: tabular-nums;
+}
+
+#reviewStats {
+  color: var(--accent-text);
+  font-weight: 650;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.finding, .exportCheck button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  justify-items: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+}
+
+.finding {
+  background: var(--subtle);
+  border: 1px solid var(--line);
+}
+
+.finding:hover:not(:disabled) {
+  background: var(--field-hover);
+}
+
+.finding.error {
+  background: var(--warn-soft);
+  border-color: transparent;
+}
+
+.finding.warning {
+  background: var(--amber-soft);
+  border-color: transparent;
+}
+
+.finding.warning strong {
+  color: var(--amber);
+}
+
+.finding span {
+  font-size: 0.86rem;
+  color: var(--sub);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.exportCheck button {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 0;
+}
+
+.exportCheck button:hover:not(:disabled) {
+  background: var(--accent-soft-hover);
+}
+
+#aliasPanel .qualityBar {
+  position: sticky;
+  top: -18px;
+  z-index: 2;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+@media (max-width: 760px) {
+  .qualityHead, .qualityFoot, .qualityBody {
+    padding: 14px;
+  }
+  .qualityFoot {
+    gap: 8px;
+  }
+  #aliasPanel .qualityBar {
+    top: -14px;
+  }
+  .aliasLine {
+    gap: 6px;
+    padding: 8px 2px;
+  }
+  #checks {
+    gap: 6px;
+  }
 }

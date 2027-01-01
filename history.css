@@ -1,21 +1,151 @@
-.recentHead,.recentLine,.recentActions{display:flex;gap:12px;align-items:center}
-.recentHead{margin-bottom:12px}
-.recentHead small{background:var(--wash);padding:2px 10px;border-radius:16px}
-.recentHead input{max-width:45%}
-.recentList{border:1px solid var(--line);background:var(--paper);border-radius:14px}
-.recentEmpty{padding:28px;text-align:center}
-.recentItem{padding:16px 22px}
-.recentItem+.recentItem{border-top:1px solid var(--line)}
-.recentName{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:0;background:none;padding:2px 0;text-align:left;font-size:16px}
-.recentStats{min-width:145px;margin-right:16px}
-.recentStats progress{margin:7px 0 0}
-.recentStats span,.recentLine p{font-size:13px;color:var(--sub)}
-.recentItem summary{margin-top:10px;color:var(--accent);cursor:pointer;font-size:13px}
-.recentItem details .recentLine{margin:12px 0 0 10px;border-left:3px solid var(--line);padding-left:12px}
-@media(max-width:760px){
- .recentLine{align-items:flex-start;flex-direction:column}
- .recentLine>div{width:100%}
- .recentItem{padding:12px}
- .recentActions{gap:6px;flex-wrap:wrap}
- .recentActions button{padding:7px 10px}
+/* 首页历史项目分组列表 */
+.recentHead, .recentLine, .recentActions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.recentHead {
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+
+.recentHead h2 {
+  font-size: 1.08rem;
+  font-weight: 650;
+}
+
+.recentHead small {
+  background: var(--field);
+  color: var(--sub);
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.recentHead input {
+  max-width: 44%;
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 0.9rem;
+  border-radius: var(--r-pill);
+}
+
+.recentList {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.recentEmpty {
+  padding: 28px;
+  text-align: center;
+  color: var(--sub);
+  font-size: 0.92rem;
+}
+
+.recentItem {
+  padding: 16px 22px;
+  transition: background-color var(--t-fast) var(--ease);
+}
+
+.recentItem + .recentItem {
+  border-top: 1px solid var(--line);
+}
+
+.recentItem:hover {
+  background: var(--subtle);
+}
+
+.recentName {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  min-height: 0;
+  text-align: left;
+  font-size: 1.04rem;
+  font-weight: 620;
+  color: var(--ink);
+  justify-content: flex-start;
+}
+
+.recentName:hover:not(:disabled) {
+  background: none;
+  color: var(--accent-text);
+}
+
+.recentStats {
+  min-width: 148px;
+  margin-right: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.recentStats progress {
+  margin: 6px 0 0;
+}
+
+.recentStats span, .recentLine p {
+  font-size: 0.86rem;
+  color: var(--sub);
+}
+
+.recentActions {
+  gap: 8px;
+}
+
+.recentActions button {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+}
+
+.recentItem summary {
+  margin-top: 10px;
+  color: var(--accent-text);
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 560;
+}
+
+.recentItem details .recentLine {
+  margin: 10px 0 0 8px;
+  border-left: 2px solid var(--line-strong);
+  padding: 2px 0 2px 12px;
+}
+
+@media (max-width: 760px) {
+  .recentHead {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .recentHead input {
+    max-width: 100%;
+    flex-basis: 100%;
+  }
+  .recentLine {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .recentLine > div {
+    width: 100%;
+  }
+  .recentItem {
+    padding: 14px;
+  }
+  .recentActions {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .recentActions button {
+    padding: 6px 12px;
+  }
 }
