@@ -61,6 +61,9 @@ const InkTools=(()=>{
   function runOptions(){
     return {...(amount===1?{batchSize:1,concurrency:1}:limits('run')),prompts:edits('translate')};
   }
+  function savedLimits(){
+    return {batchSize:settings.batchSize,concurrency:settings.concurrency};
+  }
   function edits(name){
     const tasks={analysis:['extract','synth'],research:['web','verify']}[name]||[name];
     return Object.fromEntries(tasks.filter(k=>settings.prompts[k]).map(k=>[k,settings.prompts[k]]));
@@ -79,7 +82,7 @@ const InkTools=(()=>{
     set('promptCount',value.length+' / '+limit);
     $('promptDefault').disabled=!custom;
     $('promptTask').selectedOptions[0].textContent=labels[task]+(custom?' · 自定义':'');
-    set('promptPreview',build(task,{[task]:value.trim()},$('previewMode').value==='batch'));
+    set('promptPreview',build(task,{[task]:value.trim()},task==='translate'&&$('previewMode').value==='batch'));
   }
   function pick(key){
     task=key;
@@ -151,5 +154,5 @@ const InkTools=(()=>{
     }
     throw Error('连接意外中断，请检查本机服务和运行日志。');
   }
-  return {confirmRun,runOptions,edits,stream};
+  return {confirmRun,runOptions,savedLimits,edits,stream};
 })();

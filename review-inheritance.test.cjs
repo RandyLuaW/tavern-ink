@@ -328,6 +328,32 @@ test('版本继承端到端：触发词变化的条目既不沿用译文也不�
   assert.deepEqual(plain(d2.bookOptions.selected), [{ id: '2', source: 'dog', target: '小狗' }]);
 });
 
+test('条目名独立保存和复用，正文变更时不凭同名沿用触发词', async () => {
+  const wb = createWorkbench();
+  const entry = {uid: 1, comment:'Harbor', key:['port'], content:'Boats arrive.'};
+  await wb.Projects.intake(cardRaw([entry]), 'Harbor.json', false, null, null);
+  const d = wb.doc();
+  d.rows[0].draft = '船只到港。';
+  d.rows[1].draft = '一只猫娘。';
+  d.bookOptions = {selected:[{id:'1', source:'port', target:'港口'}]};
+  wb.Quality.mount();
+  await wb.Projects.capture(d);
+  await wb.Projects.intake(cardRaw([entry]), 'Harbor.json', false, null, null);
+  const reopened = wb.doc();
+  assert.deepEqual(reopened.rows.map(r=>r.draft), ['船只到港。','一只猫娘。','']);
+  assert.equal(reopened.rows[2].path.at(-1), 'comment');
+  reopened.rows[2].draft = '海港';
+  await wb.Projects.capture(reopened);
+  await wb.Projects.intake(cardRaw([{...entry,content:'Trains arrive.'}]), 'Harbor.json', false, null, d.project.id);
+  assert.equal(wb.getEl('keepAliases').checked,false);
+  await wb.clickConfirm();
+  const next=wb.doc();
+  assert.equal(next.rows[0].change,'已改动');
+  assert.equal(next.rows[0].draft,'');
+  assert.equal(next.rows[2].draft,'海港');
+  assert.equal(next.bookOptions.selected.length,0);
+});
+
 test('版本继承端到端：条目在旧版启用，新版改为停用或常驻后，不继承旧中文触发别名', async () => {
   for (const changedFlag of [{ disable: true }, { constant: true }]) {
     const wb = createWorkbench();
@@ -385,6 +411,30 @@ test('版本继承端到端：取消勾选词库与中文触发词时，只复�
   assert.equal(d2.glossary.terms.length, 0);
   assert.equal(d2.glossary.summary, '');
   assert.equal(d2.bookOptions.selected.length, 0);
+});
+
+test('仅译条目名并追加中文触发词，重开项目后保留单字、原词、次关键词及正文', async () => {
+  const wb = createWorkbench();
+  const keys = ['東京駅', 'X', 'R&D', '/cat/i', '{{user}}'];
+  const entry = {uid: 7, comment:'Station', key:keys, keysecondary:['train'], disable:false, content:'Welcome {{user}}.'};
+  const raw = JSON.stringify({entries:{7:entry}});
+  await wb.Projects.intake(raw, 'Station.json', false, null, null);
+  const d=wb.doc();
+  d.rows.find(r=>r.bookField==='comment').draft='车站';
+  const choice = (source,target)=>({id:'7',source,target,model:true});
+  d.bookOptions = {selected:[
+    choice('東京駅','东京站'),choice('X','叉'),choice('X','叉'),
+    choice('/cat/i','猫'),choice('{{user}}','用户'),choice('東京駅','東京駅')
+  ],pending:[choice('R&D','研发')]};
+  wb.Quality.mount();
+  await wb.Projects.capture(d);
+  await wb.Projects.intake(raw, 'Station.json', false, null, null);
+  const restored=wb.doc();
+  assert.equal(restored.bookOptions.selected.length,2);
+  assert.equal(restored.bookOptions.pending.length,1);
+  const out=wb.Quality.transform()(Ink.build(restored));
+  assert.deepEqual(JSON.parse(out).entries[7],{...entry,comment:'车站',key:[...keys,'东京站','叉']});
+  assert.equal(restored.raw,raw);
 });
 
 test('中文别名导出：未勾选候选（pending）只留存项目，不被写入导出副本', () => {

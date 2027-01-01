@@ -5,9 +5,12 @@ const Quality=(()=>{
     el.textContent=text;el.className=cls;parent.append(el);return el;
   };
   let book,options,choices=[],proof=[],controller,debounce,findings=[];
+  let reviewController=null,reviewBusy=false,reviewProgressText='',proofNote='',aliasForceRunning=false;
   const terms=()=>doc.glossary?.terms||[];
   const active=e=>!e.disabled&&!e.constant;
   const key=x=>JSON.stringify([x.id,x.target]);
+  const validTarget=t=>InkAliases.valid(t)||InkAliases.valid(t,true);
+  const eligibleSource=s=>InkAliases.eligible(s)||InkAliases.eligible(s,true);
   function clean(input,bookInfo=book){
     const book=bookInfo;
     const compat=book.needsFix&&!book.blocked.length&&input?.compat!==false;
@@ -18,7 +21,7 @@ const Quality=(()=>{
       if(book.blocked.length||!Array.isArray(items))return saved;
       for(const x of items){
         const keys=byId.get(x?.id);
-        if(!keys||!keys.includes(x.source)||!InkAliases.eligible(x.source)||!InkAliases.valid(x.target)||
+        if(!keys||!keys.includes(x.source)||!eligibleSource(x.source)||!validTarget(x.target)||
            keys.includes(x.target)||seen.has(key(x)))continue;
         seen.add(key(x));
         saved.push({id:x.id,source:x.source,target:x.target,...(x.model?{model:true}:{})});
@@ -34,7 +37,7 @@ const Quality=(()=>{
     return clean({selected:old.selected},BookCompat.inspect(d.raw,d.png?.alternates)).selected.filter(x=>accepted.has(x.id));
   }
   function mount(){
-    clearTimeout(debounce);proof=[];
+    clearTimeout(debounce);proof=[];proofNote='';reviewProgressText='';
     book=BookCompat.inspect(doc.raw,doc.png?.alternates);
     options=clean(doc.bookOptions);
     doc.bookOptions=options;
@@ -77,21 +80,59 @@ const Quality=(()=>{
     check();
     const list=$('reviewRows');list.replaceChildren();
     const levels=['error','warning','info'];
-    for(const f of [...findings].sort((a,b)=>levels.indexOf(a.level)-levels.indexOf(b.level))){
-      const b=add(list,'button','','finding '+f.level);
-      add(b,'strong',(f.draft?'模型建议':({error:'错误',warning:'提醒',info:'未译'})[f.level])+' · '+doc.rows[f.index].title);
-      add(b,'span',f.message);
-      b.onclick=()=>{
+    const sorted=[...findings].sort((a,b)=>levels.indexOf(a.level)-levels.indexOf(b.level));
+    for(const f of sorted){
+      const r=doc.rows[f.index];
+      const card=add(list,'div','','finding '+f.level);
+      add(card,'strong',(f.draft?'模型建议':({error:'错误',warning:'提醒',info:'未译'})[f.level])+' · '+r.title);
+      add(card,'span',f.message,'findingMsg');
+      const bar=add(card,'div','','findingActions');
+      const loc=add(bar,'button','定位原文');
+      loc.type='button';
+      loc.disabled=reviewBusy;
+      loc.onclick=e=>{
+        e?.stopPropagation?.();
+        if(reviewBusy)return;
         $('reviewDialog').close();
         row=doc.rows[f.index];clearFilters();
         $('draft').focus();
       };
+      if(!r.locked){
+        const btn=add(bar,'button',r.draft?'按意见重译':'翻译本条','findingRetry');
+        btn.type='button';
+        btn.disabled=reviewBusy;
+        btn.onclick=e=>{
+          e?.stopPropagation?.();
+          if(reviewBusy)return;
+          const advice=r.draft?(f.message||''):'';
+          return startReviewRetranslate([{index:f.index,reviewAdvice:advice}]).catch(err=>tell(err.message));
+        };
+      }
     }
     if(!findings.length)add(list,'p','未发现需要处理的项目。');
-    set('proofStatus',proof.length?'已校对 '+proof.length+' 条，建议 '+proof.filter(p=>p.message).length+' 条':'可选 · 仅确认后发送');
+    const retryable=sorted.some(f=>(f.level==='error'||f.level==='warning'||f.draft)&&doc.rows[f.index]?.draft&&!doc.rows[f.index]?.locked);
+    const allBtn=$('reviewRetranslateAll');
+    if(allBtn){
+      allBtn.textContent=reviewBusy?'停止重译':'按意见重译问题项';
+      allBtn.disabled=!reviewBusy&&!retryable;
+    }
+    const sem=$('semantic');
+    if(sem)sem.disabled=reviewBusy;
+    const rdlg=$('reviewDialog');
+    if(rdlg){
+      for(const b of (rdlg.querySelectorAll?rdlg.querySelectorAll('button:not([data-log])'):[])){
+        if(b.id==='reviewRetranslateAll'||b.id==='semantic'||b.id==='reviewExport')continue;
+        if(reviewBusy){if(!b.disabled){b.dataset.reviewLocked='1';b.disabled=true;}}
+        else if(b.dataset.reviewLocked==='1'){delete b.dataset.reviewLocked;b.disabled=false;}
+      }
+      rdlg.oncancel=reviewBusy?(e=>e.preventDefault()):null;
+    }
+    const exp=$('reviewExport');
+    if(exp&&reviewBusy)exp.disabled=true;
+    set('proofStatus',reviewBusy?reviewProgressText:(proofNote||(proof.length?'已校对 '+proof.length+' 条，建议 '+proof.filter(p=>p.message).length+' 条':'可选 · 仅确认后发送')));
   }
-  $('reviewCheck').onclick=()=>{drawReview();$('reviewDialog').showModal()};
-  $('reviewExport').onclick=()=>{$('reviewDialog').close();$('export').click()};
+  $('reviewCheck').onclick=()=>{drawReview();const d=$('reviewDialog');if(!d.open)d.showModal();};
+  $('reviewExport').onclick=()=>{if(reviewBusy)return;$('reviewDialog').close();$('export').click()};
   $('exportReview').onclick=()=>{$('output').close();$('reviewCheck').click()};
   $('exportBook').onclick=()=>$('bookCheck').click();
   function filename(){return stem()+'.zh-CN.'+(options.compat||exporting().length?'ST.':'')+(doc.png?'png':'json')}
@@ -123,26 +164,26 @@ const Quality=(()=>{
     });
     const selected=choices.filter(x=>x.checked);
     const unique=new Set(selected.map(key));
-    const bad=selected.some(x=>!InkAliases.valid(x.target)||x.entry.keys.includes(x.target));
+    const bad=selected.some(x=>!validTarget(x.target)||x.entry.keys.includes(x.target));
     const off=book.needsFix&&!$('compat').checked;
-    const pending=choices.filter(x=>!x.checked&&(x.model||x.edited)&&InkAliases.valid(x.target)).length;
+    const pending=choices.filter(x=>!x.checked&&(x.model||x.edited)&&validTarget(x.target)).length;
     const caution=new Set(selected.filter(x=>x.risk).map(key)).size;
     show('aliasPanel',!off&&!book.blocked.length);
     if(!book.blocked.length&&book.needsFix)set('compatHint',off?'保留原格式，已选别名留在项目里。重新勾选即可恢复追加。':'仅转换导出副本，可以取消勾选以保留原格式。');
-    const message=book.blocked.length?'保留原始世界书结构':bad?'请输入 2–24 字的中文别名，避开已有词和宽泛词。':
+    const message=book.blocked.length?'保留原始世界书结构':bad?'请修正无效别名（需含汉字、避开已有原词）或取消勾选，再保存导出设置。':
       off?'不追加别名 · 保留 '+unique.size+' 个已选别名':
       '将追加 '+unique.size+' 个别名 · '+new Set(selected.map(x=>x.id)).size+' 条世界书'+(caution?' · '+caution+' 个短词或跨条目重复词':'');
     set('aliasCount',message+(pending?' · '+pending+' 个未选候选仅保存，不导出':''));
     $('bookApply').disabled=bad;
     if(off&&bad)set('compatHint','有无效候选，请重新勾选兼容格式并修正或取消选择。');
   }
-  function drawChoices(preserve=false){
+  function drawChoices(preserve=false,expandAll=false){
     const opened=new Set(preserve?choices.filter(x=>x.section?.open).map(x=>x.id):[]);
     const list=$('aliasRows');list.replaceChildren();
     const groups=new Map();
     for(const x of choices){
       if(!groups.has(x.id)){
-        const section=add(list,'details');section.open=preserve?opened.has(x.id):groups.size===0;
+        const section=add(list,'details');section.open=expandAll||(preserve?opened.has(x.id):groups.size===0);
         add(section,'summary',x.entry.title+' · '+x.entry.keys.length+' 个原词');
         groups.set(x.id,section);
       }
@@ -181,14 +222,14 @@ const Quality=(()=>{
     for(const entry of book.entries.filter(active))mapped.set(entry.id,entry);
     for(const c of candidates)push(mapped.get(c.id),c,c.reason);
     for(const c of [...options.selected,...options.pending])if(!shown.has(key(c)))push(mapped.get(c.id),c,c.model?'模型建议':'已保存');
-    for(const [id,e] of mapped)for(const source of e.keys.filter(InkAliases.eligible)){
+    for(const [id,e] of mapped)for(const source of e.keys.filter(s=>InkAliases.eligible(s))){
       if(!pairs.has(JSON.stringify([id,source])))push(e,{id,source,target:''},'待补全');
     }
     drawChoices();$('bookDialog').showModal();
   });
   $('compat').onchange=updateCount;
   for(const id of ['aliasAll','aliasCareful','aliasNone'])$(id).onclick=()=>{
-    const eligible=choices.filter(x=>InkAliases.valid(x.target)&&!x.entry.keys.includes(x.target));
+    const eligible=choices.filter(x=>validTarget(x.target)&&!x.entry.keys.includes(x.target));
     const selected=new Set(eligible.filter(x=>id==='aliasAll'||(id==='aliasCareful'&&!x.risk)));
     if(id!=='aliasNone'&&selected.size){
       const list=[...selected],risky=list.filter(x=>x.risk);
@@ -215,6 +256,8 @@ const Quality=(()=>{
   async function run(task,items,accept){
     if(controller)return controller.abort();
     const reviewing=task==='proofread';
+    if(reviewing&&reviewBusy)return;
+    if(!reviewing&&aliasForceRunning)return;
     const dialog=$(reviewing?'reviewDialog':'bookDialog');
     const button=$(reviewing?'semantic':'aliasModel'),label=button.textContent;
     const status=reviewing?'proofStatus':'aliasStatus';
@@ -229,15 +272,16 @@ const Quality=(()=>{
     controls.forEach(el=>el.disabled=true);
     dialog.oncancel=e=>e.preventDefault();
     button.textContent='停止';set(status,'连接中…');
+    let note='';
     try{
-      const result=await Terms.stream({task,items,summary,...routeMeta(profile)},controller.signal,msg=>set(status,msg));
+      const result=await Terms.stream({task,items,summary,...routeMeta(profile)},controller.signal,msg=>{set(status,msg);if(reviewing)proofNote=msg;});
       controller.signal.throwIfAborted();
       accept(result.items);
-    }catch(e){set(status,controller.signal.aborted?'已停止。':e.message)}
+    }catch(e){note=controller.signal.aborted?'已停止。':e.message;set(status,note);if(reviewing)proofNote=note;}
     finally{
       controls.forEach(el=>el.disabled=false);
       dialog.oncancel=null;button.textContent=label;controller=null;
-      if(!reviewing)updateCount();
+      if(reviewing){proofNote=note||proofNote;drawReview();}else updateCount();
     }
   }
   $('semantic').onclick=safe(()=>{
@@ -254,11 +298,136 @@ const Quality=(()=>{
       let count=0;
       for(const {index,target} of answers){
         const x=choices[index];
-        if(!InkAliases.valid(target)||x.entry.keys.includes(target)||choices.some(t=>t.id===x.id&&t.target===target))continue;
+        if(!validTarget(target)||x.entry.keys.includes(target)||choices.some(t=>t.id===x.id&&t.target===target))continue;
         x.target=target;x.reason='模型建议';x.model=true;count++;
       }
       drawChoices(true);set('aliasStatus','补全 '+count+' 个候选。勾选才会导出，未选项可随设置保存。');
     });
+  });
+  // One-click force translation of every ordinary main trigger word (skips
+  // regex patterns, macros and markup via force-mode eligible()), appending
+  // Chinese aliases to original triggers and auto-checking valid results.
+  $('aliasForce').onclick=safe(async()=>{
+    if(aliasForceRunning){controller?.abort();return;}
+    if(controller){controller.abort();return;}
+    const status='aliasStatus',dialog=$('bookDialog'),button=$('aliasForce'),label=button.textContent||'强制翻译全部并追加';
+    if(book.blocked.length)return set(status,'世界书字段存在冲突，请先处理冲突后再追加触发词。');
+    const profile=Profiles.route('refine');
+    if(!profile)return set(status,'请先设置「术语精翻」模型（用于生成中文触发词）。');
+    const activeEntries=book.entries.filter(active);
+    const pairs=[],pairKeys=new Set();
+    for(const entry of activeEntries){
+      for(const source of entry.keys){
+        const dedupe=JSON.stringify([entry.id,source.normalize('NFKC').trim().toLowerCase()]);
+        if(!InkAliases.eligible(source,true)||pairKeys.has(dedupe))continue;
+        pairKeys.add(dedupe);
+        pairs.push({entry,source});
+      }
+    }
+    if(!pairs.length)return set(status,'当前没有可强制翻译的普通主触发词（常驻、停用、正则和宏触发词已跳过）。');
+    const autoCompat=!!(book.needsFix&&!$('compat').checked);
+    const toAdd=[];
+    for(const {entry,source} of pairs){
+      let x=choices.find(c=>c.id===entry.id&&c.source===source);
+      if(!x){
+        x={id:entry.id,entry,source,target:'',reason:'待强制翻译',checked:false,model:false,edited:false};
+        choices.push(x);
+      }
+      if(!x.target.trim())toAdd.push(x);
+    }
+    const detail=toAdd.length?
+      '将强制翻译 '+toAdd.length+' 个尚无译名的主触发词为中文，并把 '+pairs.length+' 个普通主触发词的有效中文译名全部自动勾选追加（原有触发词全部保留）。':
+      pairs.length+' 个普通主触发词均已有译名，无需重新请求模型，将直接为你全部勾选追加（原有触发词全部保留）。';
+    const compatNote=autoCompat?'\n已自动勾选「导出时修复为酒馆兼容格式」，确保中文触发词写入导出副本（仅改导出副本，不改原文件）。':'';
+    if(!confirm(describe(profile)+'\n'+profile.endpoint+'\n'+detail+compatNote+(toAdd.length?'\n可能产生多次计费请求。':'')+'\n继续吗？'))return;
+    if(autoCompat)$('compat').checked=true;
+    const acceptTranslations=answers=>{
+      const byIndex=new Map();
+      for(const a of answers||[])if(a&&Number.isInteger(a.index))byIndex.set(a.index,typeof a.target==='string'?a.target.trim():'');
+      for(const [index,x] of toAdd.entries()){
+        const target=byIndex.get(index)||'';
+        x.target=target;x.model=!!target;x.edited=false;x.reason='强制翻译';
+      }
+      let checked=0;
+      const covered=new Set();
+      for(const {entry,source} of pairs){
+        const x=choices.find(c=>c.id===entry.id&&c.source===source);
+        if(x&&validTarget(x.target)&&!entry.keys.includes(x.target)){x.checked=true;checked++;covered.add(entry.id);}
+        else if(x)x.checked=false;
+      }
+      const missing=pairs.length-checked;
+      drawChoices(false,true);
+      set(status,'已强制补译并勾选 '+checked+' 个中文触发词，覆盖 '+covered.size+' 条世界书（原词保留）'+
+        (missing?'；另有 '+missing+' 个词未获可用译名，可手工修改后勾选':'')+'。点击「保存导出设置」后随副本导出。');
+      return {checked,missing};
+    };
+    if(!toAdd.length)return acceptTranslations([]);
+    if(typeof Terms.stream!=='function')return set(status,'翻译模块尚未就绪，请刷新页面后重试。');
+    aliasForceRunning=true;controller=new AbortController();
+    const controls=Array.from(dialog.querySelectorAll('button:not([data-log]),input')).filter(el=>el!==button&&!el.disabled);
+    controls.forEach(el=>el.disabled=true);
+    dialog.oncancel=e=>e.preventDefault();
+    button.textContent='停止';
+    set(status,'强制翻译连接中… 共 '+toAdd.length+' 个词待翻译');
+    try{
+      const result=await Terms.stream({task:'aliases',force:true,items:toAdd.map((x,index)=>({index,source:x.source})),summary:doc.glossary?.summary||'',...routeMeta(profile)},
+        controller.signal,msg=>set(status,'强制翻译中 · '+msg));
+      controller.signal.throwIfAborted();
+      acceptTranslations(Array.isArray(result?.items)?result.items:[]);
+    }catch(e){
+      set(status,controller.signal.aborted?'已停止强制翻译，未改动的原候选保持原样。':'强制翻译失败：'+e.message);
+    }finally{
+      controls.forEach(el=>el.disabled=false);
+      dialog.oncancel=null;button.textContent=label;controller=null;aliasForceRunning=false;
+      updateCount();
+    }
+  });
+  async function startReviewRetranslate(tasks){
+    if(reviewBusy){reviewController?.abort();return;}
+    if(controller){set('proofStatus','请先停止或等待当前校对/补全任务完成。');return;}
+    proofNote='';
+    const list=(tasks||[]).filter(t=>Number.isInteger(t?.index)&&doc.rows[t.index]&&!doc.rows[t.index].locked);
+    if(!list.length){drawReview();proofNote='没有可重译的条目。';set('proofStatus',proofNote);return;}
+    const profile=Profiles.route('translate');
+    if(!profile){drawReview();proofNote='请先在商源与路由中设置正文翻译模型。';set('proofStatus',proofNote);return;}
+    const runner=(typeof window!=='undefined'&&window.InkReviewRetranslate)||globalThis.InkReviewRetranslate;
+    if(typeof runner!=='function'){drawReview();proofNote='重译功能尚未就绪，请刷新页面。';set('proofStatus',proofNote);return;}
+    const rowCount=new Set(list.map(t=>t.index)).size;
+    const hasDraft=list.some(t=>doc.rows[t.index]?.draft);
+    const detail=hasDraft
+      ?'将把 '+rowCount+' 条问题条目的复检意见与旧译文一起交给翻译模型重新翻译。仅在译文返回且通过占位符与结构检查后替换原译文，失败保留原稿。'
+      :'将把 '+rowCount+' 条未译条目交给正文翻译模型翻译，通过占位符与结构检查后填入译文。';
+    if(!confirm('使用正文翻译路由：'+describe(profile)+'\n'+profile.endpoint+'\n'+detail+'\n可能产生计费请求，继续吗？'))return;
+    reviewBusy=true;reviewController=new AbortController();reviewProgressText='正在按意见重译… 0 / '+rowCount;
+    drawReview();set('proofStatus',reviewProgressText);
+    let finalNote='';
+    try{
+      const summary=await runner(list,{signal:reviewController.signal,onProgress:p=>{
+        reviewProgressText='正在按意见重译… 已完成 '+(p.done??(p.completed+p.failed))+' / '+p.total+(p.failed?'（失败 '+p.failed+'）':'');
+        set('proofStatus',reviewProgressText);
+      }});
+      finalNote=(summary.aborted?'已停止重译':'重译完成')+'：成功 '+summary.completed+' 条，失败 '+summary.failed+' 条'+(summary.skipped?'，未完成 '+summary.skipped+' 条':'')+'。';
+      if(summary.completed>0){
+        dirty=true;
+        if(typeof Projects!=='undefined'&&Projects.capture)Projects.capture(doc);
+      }
+      drawReview();proofNote=finalNote;set('proofStatus',finalNote);
+      if(typeof tell==='function')tell(finalNote);
+    }catch(e){
+      finalNote='重译未完成：'+e.message;
+      drawReview();proofNote=finalNote;set('proofStatus',finalNote);
+    }finally{
+      reviewBusy=false;reviewController=null;
+      drawReview();proofNote=finalNote;set('proofStatus',finalNote);
+    }
+  }
+  $('reviewRetranslateAll').onclick=safe(()=>{
+    if(reviewBusy){reviewController?.abort();return;}
+    const levels=new Set(['error','warning']);
+    const tasks=findings.filter(f=>(f.draft||levels.has(f.level))&&f.message&&doc.rows[f.index]?.draft&&!doc.rows[f.index]?.locked)
+      .map(f=>({index:f.index,reviewAdvice:f.message}));
+    if(!tasks.length){proofNote='当前没有带意见的问题项可批量重译（未译条目可逐条点「翻译本条」）。';set('proofStatus',proofNote);return;}
+    return startReviewRetranslate(tasks);
   });
   return {mount,check,changed,filename,transform,inherited,exportSummary(){check();badge()}};
 })();

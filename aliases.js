@@ -38,15 +38,27 @@
   }));
 
   const broad = new Set('这个 那个 什么 怎么 这样 那样 我们 你们 他们 她们 它们 自己 大家 所有 一切 东西 时候 因为 所以 如果 但是 可以 应该 已经 然后 这里 那里 一个 有人'.split(' '));
-  function valid(target) {
+  function valid(target, force = false) {
+    // Only an explicit opt-in may relax the glossary rules. Array.filter
+    // passes a numeric index as its second argument.
+    if (force === true) {
+      return typeof target === 'string' && target.length <= 48 &&
+        /\p{Script=Han}/u.test(target) && [...target].length <= 24 &&
+        /^[\p{Script=Han}\p{N}A-Za-z]+(?:[· -][\p{Script=Han}\p{N}A-Za-z]+)*$/u.test(target);
+    }
     return typeof target === 'string' && target.length <= 48 &&
       /^\p{Script=Han}+(?:·\p{Script=Han}+)*$/u.test(target) &&
       [...target].length <= 24 && [...target].length >= 2 && !broad.has(target);
   }
   const normalize = s => s.normalize('NFKC').trim().replace(/ +/g,' ').toLowerCase();
-  function eligible(source) {
+  function eligible(source, force = false) {
     if (typeof source !== 'string' || source.length > 120 || /[\p{C}\p{Zl}\p{Zp}]/u.test(source)) return false;
     const key = normalize(source);
+    if (force === true) {
+      // Han alone cannot distinguish Chinese from Japanese. Let the model
+      // translate literal names, but keep patterns, macros and markup intact.
+      return /\p{L}/u.test(key) && !/^[\/]|[\\^$|*{}<>\[\]⟦⟧]|\(\?/u.test(key);
+    }
     return [...key].length >= 2 && /\p{L}/u.test(key) && !/\p{Script=Han}/u.test(key) &&
       /^[\p{L}\p{N}][\p{L}\p{M}\p{N} '’·-]*$/u.test(key);
   }

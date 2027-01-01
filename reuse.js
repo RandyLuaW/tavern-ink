@@ -17,7 +17,7 @@
     const owner = doc.card ? [role.name, role.creator] : [];
     const counts = new Map(), byKey = new Map();
 
-    function identity({path, source}) {
+    function identity({path, source, bookField, secondaryName}) {
       const group = path.at(-3);
       if (group === 'entries' || group === 'prompts') {
         const collection = at(root, path.slice(0,-2));
@@ -34,10 +34,13 @@
         }
         const key = path.at(-2), entry = collection[key];
         const id = stableId(group, entry, fallback(key));
+        // A standard title may switch between comment and name on conversion.
+        // Never let a title compete with its entry's content or a second name.
+        const field = bookField ? (secondaryName ? 'secondaryName' : 'title') : 'content';
         const context = group === 'prompts'
           ? [entry.name, entry.role]
-          : [entry.comment || entry.name, entry.key ?? entry.keys ?? [], entry.keysecondary ?? entry.secondary_keys ?? []];
-        return {key: JSON.stringify([family, group, id]), context: JSON.stringify(context),
+          : [field === 'title' ? null : entry.comment || entry.name, entry.key ?? entry.keys ?? [], entry.keysecondary ?? entry.secondary_keys ?? []];
+        return {key: JSON.stringify([family, group, id, field]), context: JSON.stringify(context),
           uncertain: id === null || counts.get(collection).get(id) !== 1};
       }
       if (path.at(-2) === 'alternate_greetings' || path.at(-2) === 'group_only_greetings') {

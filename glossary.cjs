@@ -46,7 +46,8 @@ function validatedTerm(t) {
 // Validate the entire plan before sending the first potentially paid request.
 async function indexedSuggestions(data,summary,{profile,call,info,cap,outCap}) {
   const review=data.task==='proofread';
-  const system=prompts.build(data.task,data.prompts), field=review?'message':'target';
+  const force=!review&&data.force===true;
+  const system=prompts.build(data.task,data.prompts,force), field=review?'message':'target';
   const label=review?'语义复检':'关键词别名';
   if(!Array.isArray(data.items)||!data.items.length)fail('没有可处理的条目。');
   const make=items=>JSON.stringify({summary,items});
@@ -58,7 +59,7 @@ async function indexedSuggestions(data,summary,{profile,call,info,cap,outCap}) {
     const index=row?.index;
     if(!Number.isSafeInteger(index)||index<0||index>=0xffffffff||ids.has(index))fail('条目编号重复或超出有效范围。');
     ids.add(index);
-    if(review ? !safeText(row.source)||!safeText(row.draft) : !aliases.eligible(row.source))fail(label+'输入不正确，请检查第 '+(index+1)+' 条。');
+    if(review ? !safeText(row.source)||!safeText(row.draft) : !aliases.eligible(row.source,force))fail(label+'输入不正确，请检查第 '+(index+1)+' 条。');
     const item=review?{index,source:row.source,draft:row.draft}:{index,source:row.source};
     const size=bytes(JSON.stringify(item));
     if(size>available)fail(label+'第 '+(index+1)+' 条与摘要超出模型窗口，请精简摘要、缩短自定义提示词或提高窗口。');
@@ -79,7 +80,7 @@ async function indexedSuggestions(data,summary,{profile,call,info,cap,outCap}) {
       if(!expected.delete(answer?.index))fail(label+'返回编号重复或不属于当前批次。');
       if(typeof answer[field]!=='string')fail(label+'返回格式错误，缺少字符串 '+field+'。');
       const value=answer[field].trim();
-      byId.set(answer.index,review||aliases.valid(value)?value:'');
+      byId.set(answer.index,review||aliases.valid(value,force)?value:'');
     }
     for(const {index} of part)items.push({index,[field]:byId.get(index)});
   }
@@ -92,6 +93,7 @@ async function runGlossary(data,{profile,call,search,signal,progress}) {
   const info=msg=>{signal.throwIfAborted();progress(msg)};
   const cap=budget(profile), outCap=maxOutput(profile);
   if(!Array.isArray(segments)||!segments.every(s=>typeof s==='string')||!Array.isArray(terms))fail('输入格式不正确。');
+  if(data.force!==undefined&&typeof data.force!=='boolean')fail('强制模式参数无效。');
   if(task==='proofread'||task==='aliases')return indexedSuggestions(data,summary,{profile,call,info,cap,outCap});
   if(task==='analysis'){
     if(!segments.length)fail('没有可分析的文本。');

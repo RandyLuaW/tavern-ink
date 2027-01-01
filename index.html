@@ -103,7 +103,7 @@
   <div class="split">
     <aside>
       <div class="filters"><input id="query" type="search" placeholder="搜索标题、正文或触发词" aria-label="搜索">
-        <select id="filter" aria-label="按状态筛选"><option value="all">全部</option><option>未译</option><option>待修复</option><option>已译</option><option>已保护</option><optgroup id="changeFilters" label="版本对比"><option>已复用</option><option>已改动</option><option>新增</option><option>需确认</option></optgroup></select>
+        <select id="filter" aria-label="按状态筛选"><option value="all">全部</option><option>未译</option><option>待修复</option><option>已译</option><option>已保护</option><option value="条目名">仅条目名</option><optgroup id="changeFilters" label="版本对比"><option>已复用</option><option>已改动</option><option>新增</option><option>需确认</option></optgroup></select>
       </div>
       <div id="list"></div>
     </aside>
@@ -229,6 +229,7 @@
     <section id="aliasPanel">
       <h3>中文触发词</h3>
       <p>保留原词，勾选后追加到主关键词。跳过常驻、停用、正则和宏。宽泛译名可能导致误触发。</p>
+      <div class="qualityBar aliasForceBar"><button id="aliasForce" class="primary">强制翻译全部并追加</button><span class="aliasForceHint">一键把全部普通主触发词译为中文并自动勾选追加（跳过正则、宏和标签），已有译名保留并勾选。</span></div>
       <div class="qualityBar"><button id="aliasCareful">选取非短词且不重复的候选</button><button id="aliasAll">全选所有分组</button><button id="aliasNone">清空选择</button><button id="aliasModel">模型补全</button><span id="aliasStatus" role="status"></span></div>
       <div id="aliasRows"></div>
     </section>
@@ -239,11 +240,11 @@
   <div class="qualityHead"><h2 id="reviewHeading">译后复检</h2><button class="bare" data-log>运行日志</button><button data-close>返回编辑</button></div>
   <div class="qualityBody">
     <div id="reviewStats"></div>
-    <p>本机检查标记、换行、未译内容和术语。点击问题可定位原文，警告仅供核对。</p>
-    <div class="qualityBar"><button id="semantic">模型校对译文</button><span id="proofStatus" role="status"></span></div>
+    <p>本机检查标记、换行、未译内容和术语。每条问题可定位原文，或将复检意见连同旧译文交给翻译模型直接重译。</p>
+    <div class="qualityBar"><button id="semantic">模型校对译文</button><button id="reviewRetranslateAll" type="button">按意见重译问题项</button><span id="proofStatus" role="status" aria-live="polite"></span></div>
     <div id="reviewRows"></div>
   </div>
-  <div class="qualityFoot"><span>模型校对使用术语精翻路由，建议不会自动改稿。</span><button class="primary" id="reviewExport">导出副本</button></div>
+  <div class="qualityFoot"><span>模型校对使用术语精翻路由；重译使用正文翻译路由，仅在通过占位符与结构检查后替换译文。</span><button class="primary" id="reviewExport">导出副本</button></div>
 </dialog>
 <dialog id="output">
   <form id="download">

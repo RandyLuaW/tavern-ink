@@ -100,22 +100,31 @@ const Ink = (() => {
     new_example_chat_prompt:'新示例对话', continue_nudge_prompt:'续写提醒', group_nudge_prompt:'群聊提醒',
     wi_format:'世界信息格式', scenario_format:'情景格式', personality_format:'性格格式'
   };
+  function nameFields(entry) {
+    return ['comment','name'].filter(k=>typeof entry[k]==='string'&&entry[k].trim());
+  }
+  function editPaths(row) {
+    return [row.path,row.mirror,...(row.titleCopies||[])].filter(Boolean);
+  }
   // An array index is not an identity. Only use it across copies when the
   // complete entries arrays are identical, including their order.
   function linkBooks(doc,other){
     const left=doc.rows.filter(r=>r.bookId!=null),right=other.rows.filter(r=>r.bookId!=null);
+    // A book may call the same label "comment" or "name". Keep independent
+    // secondary names separate, even when the title and body have equal text.
+    const key=r=>id([r.bookId,!r.bookField?'content':r.secondaryName?'secondary':'title']);
     const stable=new Map();
-    for(const r of right)if(r.stableBookId)stable.set(r.bookId,r);
+    for(const r of right)if(r.stableBookId)stable.set(key(r),r);
     const positional=doc.bookEntries&&left.some(r=>r.positionalBookId)&&JSON.stringify(doc.bookEntries)===JSON.stringify(other.bookEntries);
     return new Map(left.map((r,i)=>{
-      const dest=positional&&r.positionalBookId?right[i]:r.stableBookId?stable.get(r.bookId):null;
+      const dest=positional&&r.positionalBookId?right[i]:r.stableBookId?stable.get(key(r)):null;
       return [r,dest?.source===r.source?dest:null];
     }));
   }
   function parse(raw,rootCopy=false) {
     const {root, spans} = index(raw);
     if (!record(root)) throw Error('需要以对象开头的酒馆 JSON。');
-    const rows = [];
+    const rows = [], titles = [];
     let skipped = 0;
     const preset = Array.isArray(root.prompts);
     const pack = Array.isArray(root.data?.prompts) && !preset;
@@ -172,14 +181,31 @@ const Ink = (() => {
           (entry.uid==null||entry.id==null||String(entry.id)===uid);
         const positionalBookId=Array.isArray(book.entries)&&entry.uid==null&&entry.id==null&&!duplicates.has(uid);
         const extra = {bookId:uid,stableBookId,positionalBookId,keys:[entry.key ?? entry.keys,entry.keysecondary ?? entry.secondary_keys].filter(Array.isArray).flat().filter(x=>typeof x==='string')};
+        const path=[...embedded,'entries',n];
+        let original;
         if (mirror) {
           const i = byId.get(uid);
           if (seen.has(uid) || i == null || mirror[i].content !== entry.content) throw Error('世界书与 originalData 镜像无法一一对应，请先核对条目 ' + uid + '。');
           seen.add(uid);
-          extra.mirror = [...embedded,'originalData','entries',i,'content'];
+          original = [...embedded,'originalData','entries',i];
         }
         const state = entry.disable || entry.enabled === false ? '已停用' : entry.constant ? '常驻' : '关键词';
-        add([...embedded,'entries',n,'content'],entry.comment || entry.name || extra.keys[0] || '条目 ' + uid,state,extra);
+        const names=nameFields(entry);
+        add([...path,'content'],names.length?entry[names[0]]:extra.keys[0] || '条目 ' + uid,state,
+          original?{...extra,mirror:[...original,'content']}:extra);
+        for (const [i,field] of names.entries()) {
+          const source=entry[field];
+          if(i && source===entry[names[0]])continue;
+          // Translate identical labels once. Only synchronize existing fields
+          // with the same source, never create a name from a trigger word.
+          const titleCopies=[];
+          if(!i && names.length===2 && entry.name===source)titleCopies.push([...path,'name']);
+          if(original){
+            const other=at(root,original);
+            for(const k of nameFields(other))if(other[k]===source)titleCopies.push([...original,k]);
+          }
+          titles.push([[...path,field],source,'条目名',{...extra,bookField:field,secondaryName:i>0,titleCopies}]);
+        }
       }
     }
     // Append card fields to keep old progress indices for the book stable.
@@ -198,8 +224,13 @@ const Ink = (() => {
       if(typeof role.extensions?.depth_prompt?.prompt==='string')add([...base,'extensions','depth_prompt','prompt'],'深度提示','角色卡');
       if(typeof role.name==='string'&&!lock('',role.name))segments.push(mask(role.name).text);
     }
+    // Preserve old progress indices for both book content and character fields.
+    for(const args of titles)add(...args);
+    const includedTitles=new Set();
     for(const r of rows.filter(r=>!r.locked).sort((a,b)=>Number(b.meta==='角色卡')-Number(a.meta==='角色卡'))){
-      const title=lock('',r.title)?'':mask(r.title).text;
+      if(r.bookField&&includedTitles.has(r.source))continue;
+      const title=r.bookField||lock('',r.title)?'':mask(r.title).text;
+      if(r.bookId!=null&&title)includedTitles.add(r.title);
       segments.push((title?title+'\n':'')+mask(r.source).text.replace(/⟦T\d+⟧/g,' '));
     }
     if (!rows.length) throw Error('未找到可显示的正文。已跳过空内容和系统标记。');
@@ -209,7 +240,7 @@ const Ink = (() => {
       const twin=parse(raw,true),links=linkBooks(doc,twin);
       for(const [r,t] of links){
         if(!t||t.locked)r.twinConflict=true;
-        else r.twinPaths=[t.path,t.mirror].filter(Boolean);
+        else r.twinPaths=editPaths(t);
       }
     }
     return doc;
@@ -227,8 +258,7 @@ const Ink = (() => {
       const issue = r.locked || check(r.source, r.draft);
       if (issue) throw Error(r.title + ' · ' + issue);
       if(r.twinConflict)throw Error('根级与 data 内的世界书条目无法一致匹配，请核对 '+r.title+'。');
-      replace(r.path, r.draft);
-      if (r.mirror) replace(r.mirror, r.draft);
+      for(const path of editPaths(r))replace(path,r.draft);
       for(const path of r.twinPaths||[])replace(path,r.draft);
     }
     let out = '', prev = 0;
@@ -262,7 +292,7 @@ const Ink = (() => {
     if(/[^aeiou]y$/.test(needle))return matches(needle.slice(0,-1)+'ies');
     return matches(needle+(/(?:s|x|z|ch|sh)$/.test(needle)?'es':'s'));
   }
-  return {parse, build, mask, restore, check, termHit, index, linkBooks};
+  return {parse, build, mask, restore, check, termHit, index, linkBooks, nameFields};
 })();
 if (typeof module !== 'undefined') module.exports = Ink;
 

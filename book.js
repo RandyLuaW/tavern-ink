@@ -78,7 +78,8 @@ const BookCompat = ((ink)=>{
         if(embedded?e[k]!=null&&extras[x]==null:extras[x]!=null&&e[k]==null)fix=true;
       }
       if(fix)conversion++;
-      const info={id,title:String(e.comment||e.name||'条目 '+id),keys:Array.isArray(keys)?keys:[],disabled,constant:!!e.constant};
+      const [field]=ink.nameFields(e);
+      const info={id,title:field?e[field]:'条目 '+id,keys:Array.isArray(keys)?keys:[],disabled,constant:!!e.constant};
       entries.push(info);
       rows.push({...info,e,secondary,idx,fix});
     }

@@ -10,6 +10,40 @@ async function dual(v2,v3,key='ccv3'){
  return Cards.parse(bytes);
 }
 const normal=id=>({id,keys:['cat'],enabled:true,content:'Hello'});
+test('内嵌书标题行排在原有角色字段之后，根级和原始镜像按条目同步而不改正文',()=>{
+ const obj=JSON.parse(book([{...normal(1),name:'Hello'},{...normal(2),name:'Other'}]));
+ obj.data.description='An old card';
+ obj.character_book={entries:[{...normal(2),comment:'Other'},{...normal(1),comment:'Hello'}],
+   originalData:{entries:[{...normal(1),name:'Hello'},{...normal(2),name:'Other'}]}};
+ const d=Ink.parse(JSON.stringify(obj));
+ assert.deepEqual(d.rows.map(r=>r.path.at(-1)),['content','content','description','name','name']);
+ d.rows[3].draft='问候';
+ obj.data.character_book.entries[0].name='问候';
+ obj.character_book.entries[1].comment='问候';
+ obj.character_book.originalData.entries[0].name='问候';
+ assert.deepEqual(JSON.parse(Ink.build(d)),obj);
+});
+test('双载荷 PNG 同步独立的名称和正文，顺序不同、三字段同条都按身份写回',async()=>{
+ const entry=id=>({...normal(id),comment:'Hello',name:'Label'});
+ const png=await dual(book([entry(2),entry(1)]),book([entry(1),entry(2)]));
+ const d=Ink.parse(png.raw);
+ for(const row of d.rows)if(row.bookId==='1')row.draft={content:'你好',comment:'问候',name:'标签'}[row.path.at(-1)];
+ const result=Cards.parse(await png.build(d,Ink.build(d),Ink).arrayBuffer());
+ for(const raw of [result.raw,result.alternates[0].raw]){
+   const entries=get(raw);
+   assert.deepEqual(entries.find(e=>e.id===1),{...entry(1),content:'你好',comment:'问候',name:'标签'});
+   assert.deepEqual(entries.find(e=>e.id===2),entry(2));
+ }
+});
+test('根级标题原文冲突只阻止写入该名称，正文仍按编号同步',()=>{
+ const obj=JSON.parse(book([{...normal(1),name:'Hello'}]));
+ obj.character_book={entries:[{...normal(1),name:'Other'}]};
+ const d=Ink.parse(JSON.stringify(obj));
+ d.rows[0].draft='你好';
+ assert.equal(JSON.parse(Ink.build(d)).character_book.entries[0].content,'你好');
+ d.rows[1].draft='问候';
+ assert.throws(()=>Ink.build(d),/根级/);
+});
 test('相同原文、编号不同、顺序相反时，按编号同步两份 PNG 载荷',async()=>{
  const png=await dual(book([normal(2),normal(1)]),book([normal(1),normal(2)]));
  const d=Ink.parse(png.raw);d.rows[0].draft='甲';d.rows[1].draft='乙';

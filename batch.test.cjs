@@ -181,3 +181,93 @@ test('同批只有一条译文再次被 JSON 包装时，保留另一条的有�
   assert.equal(a.events.at(-1).results[0].translation,'有效正文');
   assert.match(a.events.at(-1).results[1].error,/JSON 包装/);
 });
+
+test('复检意见与旧译按行进入单条和合批请求，空字段不改变旧请求形状', async () => {
+  const items = [
+    {id:0,text:'Mira ⟦T0⟧',terms:'Mira=米拉',reviewAdvice:'第二处人称应改为女性。',previousTranslation:'米拉他⟦T0⟧'},
+    {id:1,text:'Gate ⟦T0⟧',terms:''},
+    {id:2,text:'Lamp',terms:'',reviewAdvice:'漏译了光。',previousTranslation:'灯'},
+  ];
+  const {requests,result} = job({items,batchSize:2,concurrency:1});
+  assert.deepEqual(await result,{completed:3,failed:0,skipped:0});
+  assert.equal(requests.length,2);
+  assert.equal(requests[0].system,system(prompt,true));
+  assert.deepEqual(JSON.parse(requests[0].input),{items:[
+    {id:0,text:'Mira ⟦T0⟧',terms:'Mira=米拉',reviewAdvice:'第二处人称应改为女性。',previousTranslation:'米拉他⟦T0⟧'},
+    {id:1,text:'Gate ⟦T0⟧',terms:''},
+  ]});
+  assert.equal(requests[1].system,system(prompt,false));
+  assert.deepEqual(JSON.parse(requests[1].input),{
+    terms:'',text:'Lamp',reviewAdvice:'漏译了光。',previousTranslation:'灯',
+  });
+
+  // Normal rows keep the legacy wire shape untouched; explicit null/blank
+  // optional fields are ignored rather than serialized.
+  const old = job({items:[{id:0,text:'Hello ⟦T0⟧',terms:'',reviewAdvice:'  ',previousTranslation:null}],batchSize:1});
+  assert.equal(old.requests[0].system,system(prompt,false));
+  assert.deepEqual(JSON.parse(old.requests[0].input),{terms:'',text:'Hello ⟦T0⟧'});
+  await old.result;
+  const mixed = job({items:[
+    {id:0,text:'A ⟦T0⟧',terms:'',previousTranslation:'甲⟦T0⟧'},
+    {id:1,text:'B ⟦T0⟧',terms:'',reviewAdvice:'请改称谓。'},
+  ],batchSize:2,concurrency:1});
+  await mixed.result;
+  assert.deepEqual(JSON.parse(mixed.requests[0].input).items,[
+    {id:0,text:'A ⟦T0⟧',terms:'',previousTranslation:'甲⟦T0⟧'},
+    {id:1,text:'B ⟦T0⟧',terms:'',reviewAdvice:'请改称谓。'},
+  ]);
+});
+
+test('复检意见与旧译计入输入预算：可触发缩批，单条超窗在首批前拒绝，非法类型不发请求', async () => {
+  for (const bad of [{reviewAdvice:123},{reviewAdvice:{}},{previousTranslation:[]},{previousTranslation:42}]) {
+    const invalid = job({items:[{id:0,text:'Hello ⟦T0⟧',terms:'',...bad}],batchSize:1});
+    await assert.rejects(invalid.result,/复检意见与旧译/);
+    assert.equal(invalid.requests.length,0);
+    assert.equal(invalid.events.length,0);
+  }
+
+  const items = [
+    {id:0,text:'Mira ⟦T0⟧',terms:'Mira=米拉',reviewAdvice:'请改为女性称谓。',previousTranslation:'米拉他⟦T0⟧'},
+    {id:1,text:'Gate',terms:'',reviewAdvice:'请译得更自然。',previousTranslation:'大门'},
+  ];
+  const output = 1024;
+  const exactMulti = JSON.stringify({items});
+  const exactCap = Buffer.byteLength(system(prompt,true)) + Buffer.byteLength(exactMulti);
+  const fit = job({items,batchSize:2,profile:{context:exactCap+output+128,output}});
+  assert.deepEqual(await fit.result,{completed:2,failed:0,skipped:0});
+  assert.equal(fit.requests.length,1);
+  assert.equal(fit.requests[0].system,system(prompt,true));
+  assert.equal(fit.requests[0].input,exactMulti);
+  assert.equal(Buffer.byteLength(fit.requests[0].system)+Buffer.byteLength(fit.requests[0].input),exactCap);
+
+  // One byte less cannot fit both rows with their review fields in one batch;
+  // the planner shrinks to two single-row requests (both still carry fields).
+  const shrink = job({items,batchSize:2,profile:{context:exactCap+output+127,output}});
+  assert.deepEqual(await shrink.result,{completed:2,failed:0,skipped:0});
+  assert.equal(shrink.requests.length,2);
+  assert.ok(shrink.requests.every(r => r.system === system(prompt,false)));
+  assert.deepEqual(JSON.parse(shrink.requests[0].input),{
+    terms:'Mira=米拉',text:'Mira ⟦T0⟧',reviewAdvice:'请改为女性称谓。',previousTranslation:'米拉他⟦T0⟧',
+  });
+  assert.deepEqual(JSON.parse(shrink.requests[1].input),{
+    terms:'',text:'Gate',reviewAdvice:'请译得更自然。',previousTranslation:'大门',
+  });
+
+  // Single-row path includes both fields in the exact budget and rejects one
+  // byte short before any request is sent.
+  const single = {
+    id:0,text:'Hello ⟦T0⟧',terms:'',reviewAdvice:'请改成更正式的称呼。'.repeat(4),
+    previousTranslation:'旧译内容。'.repeat(6),
+  };
+  const singleInput = JSON.stringify({
+    terms:single.terms,text:single.text,reviewAdvice:single.reviewAdvice,previousTranslation:single.previousTranslation,
+  });
+  const singleCap = Buffer.byteLength(system(prompt,false)) + Buffer.byteLength(singleInput);
+  const okSingle = job({items:[single],batchSize:1,profile:{context:singleCap+1000+128,output:1000}});
+  assert.deepEqual(await okSingle.result,{completed:1,failed:0,skipped:0});
+  assert.equal(okSingle.requests[0].input,singleInput);
+  const tooSmall = job({items:[single],batchSize:1,profile:{context:singleCap+1000+127,output:1000}});
+  await assert.rejects(tooSmall.result,/第 1 条单独发送仍超出上下文预算/);
+  assert.equal(tooSmall.requests.length,0);
+  assert.equal(tooSmall.events.length,0);
+});

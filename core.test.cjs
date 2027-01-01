@@ -59,8 +59,54 @@ test('[InitVar] 保留可见锁定行，普通条目仍可译', () => {
   } };
   const doc = parse(JSON.stringify(root));
   assert.ok(rowAt(doc, 'entries', '0', 'content').locked);
+  assert.ok(rowAt(doc, 'entries', '0', 'comment').locked);
   assert.equal(rowAt(doc, 'entries', '1', 'content').locked, '');
   assert.deepEqual(JSON.parse(build(doc)), root);
+});
+
+test('独立书条目名可单独翻译，正文编号、触发词、书名和未选择的字段保持原样', () => {
+  const book = {name:'World', entries:{
+    3:{uid:3,comment:'Harbor',name:'Port',key:['Harbor'],content:'Harbor',order:4},
+    9:{uid:9,comment:'  ',name:'{{user}} home',disable:true,content:'Home'},
+    12:{uid:12,key:['Only key'],content:'Missing title'},
+  }};
+  const raw = JSON.stringify(book,null,2);
+  const d = parse(raw);
+  assert.deepEqual(d.rows.map(r=>r.path.at(-1)),['content','content','content','comment','name','name']);
+  assert.equal(build(d),raw);
+  const first = rowAt(d,'entries','3','comment');
+  assert.equal(first.meta,'条目名');
+  assert.equal(first.bookField,'comment');
+  assert.equal(first.bookId,'3');
+  assert.equal(rowAt(d,'entries','3','name').secondaryName,true);
+  first.draft='港口';
+  const second = rowAt(d,'entries','9','name');
+  assert.ok(!second.secondaryName);
+  second.draft='家';
+  assert.throws(()=>build(d),/宏/);
+  second.draft='{{user}}的家';
+  book.entries[3].comment=first.draft;
+  book.entries[9].name=second.draft;
+  assert.equal(build(d),JSON.stringify(book,null,2));
+});
+
+test('无正文也能编辑条目名，省略无效名称和临时显示用标题', () => {
+  const d=parse(JSON.stringify({entries:[
+    {id:5,comment:'Gate',content:''},{id:8,name:'Vale'},{id:9,comment:3,name:'  '},
+  ]}));
+  assert.deepEqual(d.rows.map(r=>r.source),['Gate','Vale']);
+  d.rows[1].draft='山谷';
+  assert.deepEqual(JSON.parse(build(d)).entries[1],{id:8,name:'山谷'});
+});
+
+test('同文的 comment 和 name 合并为一行，同步已有的 originalData 标题字段', () => {
+  const book = {entries:{4:{uid:4,comment:'Rain',name:'Rain',content:'Rain'}},
+    originalData:{entries:[{id:4,comment:'Rain',name:'Rain',content:'Rain'}]}};
+  const d=parse(JSON.stringify(book));
+  assert.equal(d.rows.length,2);
+  d.rows[1].draft='雨天';
+  for(const e of [book.entries[4],book.originalData.entries[0]])e.comment=e.name='雨天';
+  assert.deepEqual(JSON.parse(build(d)),book);
 });
 
 test('完整预设跳过 marker 和空内容，保留控制字段，支持另存名称', () => {

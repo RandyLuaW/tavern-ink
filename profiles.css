@@ -205,6 +205,42 @@
   color: var(--accent-text);
 }
 
+#profilesDialog .pi-timeout-row {
+  align-items: flex-end;
+  margin-top: 14px;
+}
+
+#profilesDialog .pi-timeout-row label {
+  flex: 1;
+}
+
+#profilesDialog .pi-timeout-row .pi-test-btn {
+  height: 38px;
+  margin-bottom: 0;
+  padding: 6px 14px;
+  white-space: nowrap;
+}
+
+.pi-modal .pi-timeout-note {
+  font-size: 0.82rem;
+  color: var(--sub);
+  margin-top: 8px;
+}
+
+.pi-modal .pi-test-status {
+  font-size: 0.86rem;
+  margin-top: 6px;
+  word-break: break-word;
+}
+
+.pi-modal .pi-test-status:empty {
+  display: none;
+}
+
+.pi-modal .pi-ok {
+  color: var(--accent-text);
+}
+
 .pi-routes {
   background: var(--subtle);
 }
@@ -278,6 +314,15 @@
   }
   .pi-triple label:first-child {
     grid-column: 1 / -1;
+  }
+  #profilesDialog .pi-timeout-row {
+    flex-wrap: wrap;
+  }
+  #profilesDialog .pi-timeout-row label {
+    flex-basis: 100%;
+  }
+  #profilesDialog .pi-timeout-row .pi-test-btn {
+    margin-left: auto;
   }
   .pi-edit h3 {
     font-size: 0.96rem;

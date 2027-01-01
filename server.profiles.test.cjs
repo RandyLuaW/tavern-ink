@@ -89,7 +89,7 @@ test('保存与读取商源配置：不回传私密内容、明文不落盘、�
   assert.equal(body.profiles[0].hasKey, true);
   assert.equal(body.profiles[0].endpoint, api.endpoint + '/v1');
   assert.deepEqual(Object.keys(body.profiles[0]).sort(),
-    ['context', 'effort', 'endpoint', 'hasKey', 'id', 'model', 'name', 'output', 'protocol']);
+    ['context', 'effort', 'endpoint', 'hasKey', 'id', 'model', 'name', 'output', 'protocol', 'timeoutMs']);
   const readText = await (await api.post('/profiles/read', {})).text();
   assert.ok(!readText.includes(fake));
   assert.deepEqual(JSON.parse(readText), body);

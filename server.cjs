@@ -111,7 +111,7 @@ async function processApi(route,req,res,store,timeoutMs) {
   }
 }
 
-function createServer({ timeoutMs = 180000, store = createProviders() } = {}) {
+function createServer({ timeoutMs, store = createProviders() } = {}) {
   return http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -120,7 +120,7 @@ function createServer({ timeoutMs = 180000, store = createProviders() } = {}) {
     const host = HOST + ':' + req.socket.localPort;
     if (req.headers.host !== host) return reply(res, 403, '请使用本机启动窗口内的地址。');
     const route = req.url.split('?')[0];
-    if (['/translate','/translate/batch','/glossary','/profiles/read','/profiles/save','/profiles/models'].includes(route)) {
+    if (['/translate','/translate/batch','/glossary','/profiles/read','/profiles/save','/profiles/models','/profiles/test'].includes(route)) {
       if (req.method !== 'POST') return reply(res, 405, '翻译接口仅接受 POST。');
       if (req.headers.origin !== 'http://' + host) return reply(res, 403, '请从本机工作台发起翻译。');
       if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {

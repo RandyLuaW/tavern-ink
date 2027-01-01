@@ -42,8 +42,29 @@ test('重复、无编号、改标题、改触发词均不自动迁移，空条�
   const next = doc(book([rows[0], {...rows[1],comment:'B'}, {...rows[2],key:['moon']},
     rows[3], rows[4], rows[4], rows[5]]));
   assert.deepEqual(Reuse.plan(old,next,Ink), {
-    matches:[pair(5,6)], changed:[], added:[], removed:[], ambiguous:[0,1,2,3,4,5]
+    matches:[pair(5,6)], changed:[pair(6,7)], added:[], removed:[], ambiguous:[0,1,2,3,4,5]
   });
+});
+
+test('同条正文和条目名分开复用，调序或 comment 改成 name 不串稿', () => {
+  const old = doc(book([
+    {uid:1,comment:'Bridge',content:'Bridge'},
+    {uid:2,comment:'Port',name:'Harbor',content:'Sea'}
+  ]));
+  const next = doc(book([
+    {id:2,comment:'Port',name:'Harbor',content:'Sea'},
+    {id:1,name:'Bridge',content:'Bridge'}
+  ]));
+  const translated = new Map([['1.content','桥的正文'], ['1.comment','桥名'],
+    ['2.content','海洋'], ['2.comment','港口'], ['2.name','海港']]);
+  const key = r=>r.bookId+'.'+r.path.at(-1);
+  for (const r of old.rows) r.draft=translated.get(key(r));
+  const plan=Reuse.plan(old,next,Ink);
+  assert.equal(plan.matches.length,5);
+  assert.deepEqual(plan.ambiguous,[]);
+  const inherited=Object.fromEntries(plan.matches.map(({index,oldIndex})=>
+    [key(next.rows[index]),old.rows[oldIndex].draft]));
+  assert.deepEqual(inherited,{'1.content':'桥的正文','1.name':'桥名','2.content':'海洋','2.comment':'港口','2.name':'海港'});
 });
 
 test('对象键可充当条目标识，锁定、原文、空稿、宏错和已有新稿不复用', () => {

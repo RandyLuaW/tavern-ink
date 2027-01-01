@@ -100,7 +100,7 @@ function clearFilters() {
 }
 function matches(r) {
   const q = $('query').value.trim().toLowerCase(), f = $('filter').value;
-  return (f === 'all' || state(r) === f || r.change===f) &&
+  return (f === 'all' || state(r) === f || r.change===f || (f === '条目名' && r.meta === '条目名')) &&
     (!q || [r.title,r.source,r.draft,...(r.keys || [])].some(x=>x.toLowerCase().includes(q)));
 }
 function stats() {
@@ -141,7 +141,7 @@ function render() {
   if (y.top < box.top || y.bottom > box.bottom) $('list').scrollTop += y.top-box.top;
   set('title',row.title);
   set('path',row.path.join(' / '));
-  set('meta',row.meta + (row.keys?.length ? '　触发词（保持原样） ' + row.keys.join(' · ') : '') + (row.mirror ? '　同步原始镜像' : ''));
+  set('meta',row.meta + (row.keys?.length && row.meta !== '条目名' ? '　触发词（保持原样） ' + row.keys.join(' · ') : '') + (row.meta === '条目名' ? '　条目名称字段（未填译文导出时保留原名）' : '') + (row.mirror ? '　同步原始镜像' : '') + (row.error ? '　·　' + row.error : ''));
   show('oldDraft',!!row.previous);
   $('oldDraft').open=false;
   set('oldText',row.previous?(row.previous.failed?'旧稿上次翻译失败，仅供参考。\n':'')+'旧原文　'+row.previous.source+'\n旧译文　'+(row.previous.draft||'未翻译'):'');
@@ -350,6 +350,150 @@ $('configure').onsubmit = safe(async e=>{
     Quality.check();
   }
 });
+// Re-translate specific entries with per-row review advice and previous draft.
+// Only validated outputs replace existing drafts; failures keep prior content.
+async function runReviewRetranslate(tasks, { signal, onProgress } = {}) {
+  if (!local) throw Error('请使用新版 start.cmd 启动工作台。');
+  if (busy) throw Error('已有翻译或重译任务正在进行，请先等待完成或点击停止。');
+  const currentDoc = doc;
+  if (!currentDoc) throw Error('请先打开要处理的内容。');
+  const byRow = new Map();
+  for (const t of tasks || []) {
+    const idx = t?.index;
+    if (!Number.isInteger(idx) || idx < 0 || !currentDoc.rows[idx] || currentDoc.rows[idx].locked) continue;
+    if (!byRow.has(idx)) byRow.set(idx, []);
+    const adv = typeof t.reviewAdvice === 'string' ? t.reviewAdvice.trim() : '';
+    const isUntranslatedNote = !currentDoc.rows[idx].draft && /^上次翻译失败，尚无译文，导出时保留原文。$|^尚未翻译，导出时保留原文。$/.test(adv);
+    if (adv && !isUntranslatedNote && !byRow.get(idx).includes(adv)) byRow.get(idx).push(adv);
+  }
+  const jobs = [...byRow.entries()].map(([index, advices]) => ({
+    index, row: currentDoc.rows[index], source: currentDoc.rows[index].source, draft: currentDoc.rows[index].draft || '',
+    reviewAdvice: advices.join('；').slice(0, 600),
+  }));
+  if (!jobs.length) return { completed: 0, failed: 0, skipped: 0, aborted: false, total: 0 };
+  const profile = Profiles.route('translate');
+  if (!profile) throw Error('请先在商源与路由中设置正文翻译模型。');
+  await Terms.ready();
+  if (doc !== currentDoc) throw Error('工作台内容已切换，未开始重译。');
+  const controller = new AbortController(), active = controller.signal;
+  if (signal && typeof signal.addEventListener === 'function') {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', () => controller.abort(), { once: true });
+  }
+  busy = controller;
+  const pref = typeof InkTools.savedLimits === 'function' ? InkTools.savedLimits() : InkTools.runOptions();
+  const batchSize = Math.max(1, Math.min(itemsBatchCap(pref.batchSize), jobs.length));
+  const concurrency = Math.max(1, Math.min(itemsConcurrencyCap(pref.concurrency), jobs.length));
+  const config = { ...routeMeta(profile), batchSize, concurrency };
+  const masks = jobs.map(j => Ink.mask(j.source));
+  const extra = $('terms').value;
+  const items = jobs.map((j, id) => {
+    const item = { id, text: masks[id].text, terms: Terms.forText(masks[id].text, extra) };
+    if (j.reviewAdvice) item.reviewAdvice = j.reviewAdvice;
+    if (j.draft.trim()) {
+      // Broken drafts (unclosed macros, stray braces, missing placeholders) cannot be masked safely;
+      // omit previousTranslation rather than risk throwing or colliding with ⟦T...⟧ tokens.
+      let prev = '';
+      try { if (!Ink.check(j.source, j.draft)) prev = Ink.mask(j.draft).text; } catch { prev = ''; }
+      if (prev) item.previousTranslation = prev;
+    }
+    return item;
+  });
+  const model = profile.model, live = new Map();
+  let complete = 0, failed = 0, scheduled = 0, refresh, logClosed = false, lastStatus;
+  const failureNotes = [];
+  const hasTrace = typeof InkTrace !== 'undefined' && typeof InkTrace.start === 'function';
+  const log = hasTrace ? InkTrace.start({ label: '复检意见重译', model, count: items.length }) : null;
+  const progress = () => {
+    if (typeof onProgress === 'function') onProgress({ completed: complete, failed, skipped: items.length - complete - failed, done: complete + failed, total: items.length });
+  };
+  const finishLog = outcome => {
+    if (logClosed || !log || typeof InkTrace === 'undefined' || typeof InkTrace.end !== 'function') return;
+    logClosed = true;
+    InkTrace.end(log, outcome);
+  };
+  render();
+  progress();
+  try {
+    const result = await InkTools.stream('/translate/batch', { ...config, trace: true, items, prompts: InkTools.edits('translate') }, active, event => {
+      const { type, batchId, ids } = event;
+      if (type === 'start') {
+        if (live.has(batchId) || !Array.isArray(ids) || !ids.length || scheduled + ids.length > items.length ||
+            ids.some((id, i) => id !== scheduled + i)) {
+          throw Error('重译批次编号异常，已中断本次重译。');
+        }
+        scheduled += ids.length;
+        live.set(batchId, { ids, status: undefined });
+      } else if (type === 'request') {
+        if (log && typeof InkTrace.request === 'function') InkTrace.request(log, event.request);
+      } else if (type === 'http') {
+        const job = live.get(batchId);
+        if (job) job.status = event.status;
+        lastStatus = event.status;
+        if (log && typeof InkTrace.http === 'function') InkTrace.http(log, event.status);
+      } else if (type === 'finish') {
+        const job = live.get(batchId), remaining = new Set(job?.ids || []);
+        if (!job || !Array.isArray(event.results) || event.results.length !== job.ids.length ||
+            event.results.some(r => !remaining.delete(r?.id))) {
+          throw Error('重译返回的条目编号不匹配，已保留本批原译文。');
+        }
+        if (event.status != null) lastStatus = event.status;
+        let batchChanged = 0;
+        for (const { id, translation, error } of event.results) {
+          const j = jobs[id];
+          try {
+            if (error) throw Error(error);
+            const out = Ink.restore(translation, masks[id].tokens);
+            const issue = Ink.check(j.source, out);
+            if (issue) throw Error(issue);
+            if (doc !== currentDoc || j.row.source !== j.source) throw Error('原文已变化，未覆盖');
+            j.row.draft = out;
+            j.row.error = '';
+            complete++;
+            batchChanged++;
+          } catch (err) {
+            if (err.message !== '原文已变化，未覆盖') j.row.error = err.message + ' 已保留之前的译文，可重试或手动修改。';
+            failureNotes.push('第 ' + (id + 1) + ' 项：' + err.message);
+            failed++;
+          }
+        }
+        live.delete(batchId);
+        if (batchChanged > 0) {
+          dirty = true;
+          Projects.capture(currentDoc);
+        }
+        progress();
+        clearTimeout(refresh);
+        refresh = setTimeout(() => { refresh = undefined; if (doc === currentDoc) render(); }, 200);
+      }
+    });
+    if (active.aborted) {
+      finishLog({ status: '已停止' });
+      return { completed: complete, failed, skipped: items.length - complete - failed, aborted: true, total: items.length };
+    }
+    if (result.completed + result.failed !== complete + failed || complete + failed + result.skipped !== items.length || live.size) {
+      throw Error('收到的重译结果数量与任务不符，请核对日志。');
+    }
+    finishLog(failed
+      ? { ...(lastStatus != null ? { status: lastStatus } : {}), error: failureNotes.join('\n') || ('失败 ' + failed + ' 条') }
+      : { status: lastStatus ?? '完成' });
+  } catch (err) {
+    finishLog(active.aborted ? { status: '已停止' } : { status: '异常', error: err.message });
+    if (active.aborted) return { completed: complete, failed, skipped: items.length - complete - failed, aborted: true, total: items.length };
+    if (complete || failed) err.message += '（已完成 ' + complete + ' 条已保留）';
+    throw err;
+  } finally {
+    clearTimeout(refresh);
+    busy = null;
+    if (doc === currentDoc) render();
+    Quality.changed();
+  }
+  return { completed: complete, failed, skipped: items.length - complete - failed, aborted: active.aborted, total: items.length };
+}
+function itemsBatchCap(value) { return Number.isInteger(value) && value >= 1 && value <= 32 ? value : 4; }
+function itemsConcurrencyCap(value) { return Number.isInteger(value) && value >= 1 && value <= 8 ? value : 3; }
+if (typeof window !== 'undefined') window.InkReviewRetranslate = runReviewRetranslate;
+
 function save(text,name) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(text instanceof Blob?text:new Blob([text],{type:'application/json'}));

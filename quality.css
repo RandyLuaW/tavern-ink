@@ -185,6 +185,89 @@
   border-radius: var(--r-md);
 }
 
+#reviewRows .finding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: start;
+  justify-items: stretch;
+  align-items: start;
+  text-align: left;
+  min-width: 0;
+}
+
+#reviewRows .finding > * {
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+  justify-self: stretch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#reviewRows .finding .findingMsg {
+  display: block;
+  width: 100%;
+}
+
+#reviewRows .findingActions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 8px;
+  width: 100%;
+  text-align: left;
+}
+
+#reviewRows .findingActions button,
+#reviewRetranslateAll {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 0.84rem;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+  justify-content: center;
+  text-align: center;
+}
+
+#reviewRows .findingActions .findingRetry {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+#reviewRows .findingActions .findingRetry:hover:not(:disabled) {
+  background: var(--accent-soft-hover);
+}
+
+#reviewDialog .qualityBar {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+#reviewDialog .qualityBar #proofStatus {
+  flex: 1 1 220px;
+  min-width: 0;
+  text-align: left;
+}
+
+.aliasForceBar {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.aliasForceBar .aliasForceHint {
+  flex: 1 1 240px;
+  min-width: 0;
+  font-size: 0.82rem;
+  color: var(--sub);
+  line-height: 1.5;
+  text-align: left;
+}
+
 .finding {
   background: var(--subtle);
   border: 1px solid var(--line);
@@ -231,6 +314,11 @@
   z-index: 2;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
+}
+
+#aliasPanel .aliasForceBar {
+  position: static;
+  top: auto;
 }
 
 @media (max-width: 760px) {

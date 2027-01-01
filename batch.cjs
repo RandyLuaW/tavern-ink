@@ -5,8 +5,11 @@ const {system} = require('./prompts.js');
 const bytes = Buffer.byteLength;
 function inputFor(rows) {
   if (rows.length > 1) return JSON.stringify({items:rows});
-  const {terms,text} = rows[0];
-  return JSON.stringify({terms,text});
+  const {terms,text,reviewAdvice,previousTranslation} = rows[0];
+  const row = {terms,text};
+  if (reviewAdvice !== undefined) row.reviewAdvice = reviewAdvice;
+  if (previousTranslation !== undefined) row.previousTranslation = previousTranslation;
+  return JSON.stringify(row);
 }
 
 // Preflight the whole job before calling a paid provider. Count input bytes
@@ -28,11 +31,17 @@ function plan(items, profile, batchSize, single, multi) {
     output = 8;
   }
   for (let i = 0; i < items.length; i++) {
-    const {id,text,terms = ''} = items[i] || {};
+    const {id,text,terms = '', reviewAdvice, previousTranslation} = items[i] || {};
     if (id !== i || typeof text !== 'string' || !text.trim() || typeof terms !== 'string') {
       fail('请检查第 ' + (i+1) + ' 条的编号、正文与术语表。');
     }
+    if ((reviewAdvice != null && typeof reviewAdvice !== 'string') ||
+        (previousTranslation != null && typeof previousTranslation !== 'string')) {
+      fail('请检查第 ' + (i+1) + ' 条的复检意见与旧译，需为文本。');
+    }
     const row = {id,text,terms};
+    if (reviewAdvice?.trim()) row.reviewAdvice = reviewAdvice.trim();
+    if (previousTranslation?.trim()) row.previousTranslation = previousTranslation.trim();
     const size = bytes(JSON.stringify(row));
     // Reserve about one token per Latin character, two per CJK character,
     // plus JSON fields. A single long entry stays intact on the plain-text path.

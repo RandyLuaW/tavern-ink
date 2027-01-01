@@ -5,6 +5,10 @@ const { randomUUID } = require('node:crypto');
 const fs = require('node:fs/promises');
 const { homedir } = require('node:os');
 const { join } = require('node:path');
+const {
+  DEFAULT_TIMEOUT_MS, MIN_TIMEOUT_MS, MAX_TIMEOUT_MS,
+  PublicError, authHeaders, canonicalProtocol, endpointFor, normalizeEndpoint,
+} = require('./protocols.cjs');
 
 const tasks = ['translate', 'analysis', 'refine', 'research'];
 const efforts = ['auto', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh'];
@@ -39,18 +43,6 @@ function dpapi(input, decrypt = false) {
   });
 }
 
-function address(raw) {
-  const error = new Error('请填写 HTTPS 基础地址或完整 /chat/completions、/responses 地址，不含账号、查询参数或片段。本机回环地址可使用 HTTP。');
-  if (typeof raw !== 'string' || raw.length > 4096 || !URL.canParse(raw) || /[?#\\\s]/.test(raw.trim())) throw error;
-  const url = new URL(raw);
-  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if (url.username || url.password || !(url.protocol === 'https:' || (loopback && url.protocol === 'http:'))) throw error;
-  const path = url.pathname.replace(/\/+$/, '') || '/v1';
-  const prefix = path.replace(/\/(?:chat\/completions|responses)$/, '').replace(/\/+$/, '');
-  const base = url.origin + prefix;
-  return { base, endpoint: prefix ? base : base + path };
-}
-
 function optionalLimit(raw) {
   if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) return '';
   if (!Number.isInteger(raw) || raw <= 0 || raw > 2147483647) {
@@ -58,10 +50,30 @@ function optionalLimit(raw) {
   }
   return raw;
 }
-function profile(p) {
+
+function optionalTimeoutMs(p, current) {
+  const timeoutError = () => new Error('API 超时须为 5 至 3600 秒之间的整数（默认 180 秒）。');
+  let raw;
+  if (p.timeoutMs !== undefined) {
+    raw = p.timeoutMs;
+  } else if (p.timeoutSeconds !== undefined) {
+    const seconds = p.timeoutSeconds;
+    if (seconds === null || (typeof seconds === 'string' && seconds.trim() === '')) return DEFAULT_TIMEOUT_MS;
+    if (!Number.isInteger(seconds) || seconds < 5 || seconds > 3600) throw timeoutError();
+    return seconds * 1000;
+  } else {
+    const saved = current?.timeoutMs;
+    return Number.isInteger(saved) && saved >= MIN_TIMEOUT_MS && saved <= MAX_TIMEOUT_MS ? saved : DEFAULT_TIMEOUT_MS;
+  }
+  if (raw === null || (typeof raw === 'string' && raw.trim() === '')) return DEFAULT_TIMEOUT_MS;
+  if (!Number.isInteger(raw) || raw < MIN_TIMEOUT_MS || raw > MAX_TIMEOUT_MS) throw timeoutError();
+  return raw;
+}
+
+function profile(p, current) {
   if (typeof p?.id !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(p.id)) throw Error('商源编号无效。');
-  const { id, effort = 'auto', protocol = 'chat' } = p;
-  if (!['chat', 'responses'].includes(protocol)) throw Error('请选择有效的接口协议。');
+  const { id, effort = 'auto' } = p;
+  const protocol = canonicalProtocol(p.protocol);
   if (![p.name, p.model].every(x => typeof x === 'string' && x.trim() && x.length <= 512 && !/[\x00-\x1f]/.test(x))) {
     throw Error('每个商源都需要名称和模型，请检查空值或换行。');
   }
@@ -70,7 +82,18 @@ function profile(p) {
   if (context !== '' && output !== '' && output >= context) {
     throw Error('最大输出必须小于上下文窗口；两项均可留空由渠道自动决定。');
   }
-  return { id, name: p.name.trim(), endpoint: address(p.endpoint).endpoint, model: p.model.trim(), protocol, effort, context, output };
+  const timeoutMs = optionalTimeoutMs(p, current);
+  return {
+    id,
+    name: p.name.trim(),
+    endpoint: normalizeEndpoint(p.endpoint, protocol).endpoint,
+    model: p.model.trim(),
+    protocol,
+    effort,
+    context,
+    output,
+    timeoutMs,
+  };
 }
 
 function routing(profiles, selected = {}) {
@@ -113,12 +136,11 @@ async function unlock(sealed, endpoint) {
   return data.key;
 }
 
-async function discover(base, key, timeoutMs) {
+async function discover(base, key, timeoutMs, protocol = 'chat') {
   const signal = AbortSignal.timeout(timeoutMs);
   let payload, status;
   try {
-    const headers = { Accept: 'application/json' };
-    if (key) headers.Authorization = 'Bearer ' + key;
+    const headers = { Accept: 'application/json', ...authHeaders(protocol, key, base) };
     const res = await fetch(base + '/models', { headers, signal, redirect: 'manual' });
     status = res.status;
     if (res.ok) {
@@ -145,7 +167,8 @@ async function discover(base, key, timeoutMs) {
   if (!Array.isArray(items)) throw Error('商源未返回兼容的模型列表，请手工填写模型名。');
   const ids = new Set();
   for (const item of items) {
-    const id = typeof item === 'string' ? item : item?.id;
+    let id = typeof item === 'string' ? item : (typeof item?.id === 'string' ? item.id : item?.name);
+    if (typeof id === 'string') id = id.trim().replace(/^models\//i, '');
     if (typeof id !== 'string' || !id.trim() || id.length > 512 || /[\x00-\x1f]/.test(id)) continue;
     if (key && (id.trim() === key || (key.length >= 8 && id.includes(key)))) continue;
     ids.add(id.trim());
@@ -175,7 +198,8 @@ function createProviders({ dir = defaultDir, timeoutMs = 25000 } = {}) {
   async function persist(data) {
     if (!Array.isArray(data?.profiles)) throw Error('缺少商源列表。');
     const current = await read();
-    const profiles = data.profiles.map(profile);
+    const currentById = new Map(current.profiles.map(p => [p.id, p]));
+    const profiles = data.profiles.map(p => profile(p, currentById.get(p?.id)));
     const routes = routing(profiles, data.routes);
     for (const [i, p] of profiles.entries()) {
       const { key, sealed } = credentials(data.profiles[i], current, p.endpoint);
@@ -202,9 +226,53 @@ function createProviders({ dir = defaultDir, timeoutMs = 25000 } = {}) {
       return next;
     },
     async models(data) {
-      const { base, endpoint } = address(data?.endpoint);
-      const { key, sealed } = credentials(data, await read(), endpoint);
-      return discover(base, key || await unlock(sealed, endpoint), timeoutMs);
+      const current = await read();
+      const saved = current.profiles.find(p => p.id === (data?.copyKeyFrom || data?.id))
+        || current.profiles.find(p => p.id === data?.id);
+      const protocol = canonicalProtocol(data?.protocol ?? saved?.protocol ?? 'chat');
+      const rawEndpoint = data?.endpoint !== undefined ? data.endpoint : saved?.endpoint;
+      const { base, endpoint } = normalizeEndpoint(rawEndpoint, protocol);
+      const { key, sealed } = credentials(data || {}, current, endpoint);
+      return discover(base, key || await unlock(sealed, endpoint), timeoutMs, protocol);
+    },
+    async test(data) {
+      if (!data || typeof data !== 'object') throw Error('缺少测试配置。');
+      const current = await read();
+      const saved = current.profiles.find(p => p.id === data.id);
+      const id = data.id ?? saved?.id ?? 'probe';
+      const protocol = canonicalProtocol(data.protocol ?? saved?.protocol ?? 'chat');
+      const rawEndpoint = data.endpoint !== undefined ? data.endpoint : saved?.endpoint;
+      const model = data.model !== undefined ? data.model : saved?.model;
+      const name = typeof data.name === 'string' && data.name.trim()
+        ? data.name : (saved?.name || '连接测试');
+      const timeoutMs = optionalTimeoutMs(data, saved);
+      const { endpoint: normalizedEndpoint } = normalizeEndpoint(rawEndpoint, protocol);
+      const { key, sealed } = credentials({ ...data, id }, current, normalizedEndpoint);
+      const secret = key || await unlock(sealed, normalizedEndpoint);
+      // The probe is deliberately tiny and independent of task prompts/limits.
+      const draft = profile({
+        id, name, endpoint: rawEndpoint, model, protocol, effort: 'auto',
+        context: '', output: 512, timeoutMs,
+      });
+      const probeProfile = { ...draft, endpoint: endpointFor(draft), key: secret };
+      const started = Date.now();
+      try {
+        await require('./gateway.cjs').invoke(
+          probeProfile,
+          'This is a connection test. Reply with OK.',
+          'ping',
+          { timeoutMs: Math.min(draft.timeoutMs, 30000) },
+        );
+        const latencyMs = Math.max(0, Date.now() - started);
+        return { ok: true, latencyMs, elapsedMs: latencyMs, message: '连接成功。' };
+      } catch (error) {
+        const latencyMs = Math.max(0, Date.now() - started);
+        const message = error instanceof PublicError
+          ? error.message
+          : (error && typeof error.message === 'string' && /[\u4e00-\u9fa5]/.test(error.message)
+            ? error.message : '无法连接商源，请检查接口地址和网络。');
+        return { ok: false, latencyMs, elapsedMs: latencyMs, error: message };
+      }
     },
     async resolve(task) {
       if (!tasks.includes(task)) throw Error('未识别的任务类型。');
@@ -213,8 +281,7 @@ function createProviders({ dir = defaultDir, timeoutMs = 25000 } = {}) {
       if (!p) throw Error('请先配置商源与任务路由。');
       const { sealed, ...settings } = p;
       const key = await unlock(sealed, p.endpoint);
-      const suffix = p.protocol === 'responses' ? '/responses' : '/chat/completions';
-      return { ...settings, key, endpoint: address(p.endpoint).base + suffix };
+      return { ...settings, key, endpoint: endpointFor(settings) };
     },
   };
 }

@@ -79,3 +79,27 @@ test('浏览器与 Node 入口一致', () => {
   assert.ok(window.InkAliases.eligible('kingdom'));
   assert.equal(window.InkAliases.suggest([entry(['kingdom'])])[0].target,'王国');
 });
+
+test('强制模式让原本零候选的普通触发词进入翻译，默认筛选与词典保持保守', () => {
+  const keys=['猫','東京駅','魔法使い','X','Mr. Blue','Port: 7','R&D','A/B','North (old)'];
+  assert.deepEqual(keys.filter(eligible),[]);
+  assert.deepEqual(suggest([entry(keys)]),[]);
+  assert.deepEqual(keys.filter(s=>eligible(s,true)),keys);
+  const targets=['猫','东京站','魔法师','艾克斯','蓝先生','7号港','研发部','甲乙','旧北城'];
+  assert.ok(targets.every(t=>valid(t,true)));
+  assert.deepEqual(['甲','乙','A区','7号港'].filter(valid),[]);
+  assert.ok(valid('艾玛·李',true));
+  assert.ok(valid('港区-2',true));
+});
+
+test('强制模式仍排除正则、宏、标记和非中文回复', () => {
+  for (const s of [null, 5, '', ' ', '123', '/cat/gi',' ／猫／i','^cat$', 'cat.*', 'a|b',
+    '(?:cat)', '\\bcat\\b', '[cat]', '{{char}}', '前缀{{user}}', '｛｛user｝｝',
+    '<script>', '⟦T1⟧', 'cat\n', '猫\u200b', 'x'.repeat(121)]) {
+    assert.equal(eligible(s,true),false,String(s));
+  }
+  for (const t of [null, 5, '', ' ', '123', 'abc', 'カタカナ', '猫ねこ', '/猫/', '{{猫}}',
+    '猫\n', '猫,狗', '猫，狗', '猫··狗', '猫 ', '<猫>', '甲'.repeat(25)]) {
+    assert.equal(valid(t,true),false,String(t));
+  }
+});

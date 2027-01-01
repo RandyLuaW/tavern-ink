@@ -39,7 +39,7 @@ test('独立商源和四种路由可持久化，协议与上下文分别生效�
   assert.equal(saved.profiles[0].hasKey, false);
   const reopened = createProviders({dir});
   assert.deepEqual(await reopened.get(), saved);
-  assert.deepEqual(await reopened.resolve('analysis'), {...b,key:''});
+  assert.deepEqual(await reopened.resolve('analysis'), {...b,key:'',timeoutMs:180000});
   assert.equal((await reopened.resolve('translate')).endpoint, a.endpoint);
   assert.equal((await reopened.resolve('research')).model, b.model);
   assert.equal((await reopened.resolve('refine')).model, a.model);
@@ -51,7 +51,8 @@ test('无效配置、重复 ID、无效路由与损坏文件均不覆盖原文�
   const {svc,path} = await setup(t);
   const saved = await svc.save({profiles:[a]});
   for (const patch of [
-    {effort:'max'}, {protocol:'unrelated'}, {context:50000,output:50000}, {context:8192,output:8192},
+    {effort:'max'}, {protocol:'unrelated'}, {timeoutMs:4999}, {timeoutMs:3600001}, {timeoutMs:180.5}, {timeoutSeconds:4}, {timeoutSeconds:3601},
+    {context:50000,output:50000}, {context:8192,output:8192},
     {context:0}, {output:0}, {output:1.5}, {context:'32768'}, {id:' '}, {model:''},
     {endpoint:'http://test.invalid/v1'}, {endpoint:'https://test.invalid/?key=mock'}, {endpoint:'https://user@test.invalid'},
     {endpoint:'https://test.invalid/#wrong'}, {key:'invalid\nkey'},

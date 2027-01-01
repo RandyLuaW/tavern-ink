@@ -179,7 +179,9 @@ const Projects=(()=>{
     set('compareNote',branch+warning+formatNote+'还有 '+remaining+' 条可翻译。旧版独立保留，改动项可对照旧稿。');
     $('keepTerms').checked=!plan.ownerConflict&&!settingChanged&&(d.card||plan.matches.length>0);
     set('carryCount','继承 v'+v.version+' 的翻译规范、检索背景和 '+v.termCount+' 个术语');
-    const accepted=new Set(plan.matches.map(({index})=>d.rows[index].bookId).filter(Boolean));
+    // A reusable title alone does not imply unchanged entry content.
+    const accepted=new Set(plan.matches.map(({index})=>d.rows[index])
+      .filter(r=>r.bookId!=null&&r.path.at(-1)==='content').map(r=>r.bookId));
     const selected=Quality.inherited(d,old.bookOptions,accepted);
     show('carryAliasLine',!!selected.length);
     $('keepAliases').checked=!!selected.length;
