@@ -1,0 +1,21 @@
+.recentHead,.recentLine,.recentActions{display:flex;gap:12px;align-items:center}
+.recentHead{margin-bottom:12px}
+.recentHead small{background:var(--wash);padding:2px 10px;border-radius:16px}
+.recentHead input{max-width:45%}
+.recentList{border:1px solid var(--line);background:var(--paper);border-radius:14px}
+.recentEmpty{padding:28px;text-align:center}
+.recentItem{padding:16px 22px}
+.recentItem+.recentItem{border-top:1px solid var(--line)}
+.recentName{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:0;background:none;padding:2px 0;text-align:left;font-size:16px}
+.recentStats{min-width:145px;margin-right:16px}
+.recentStats progress{margin:7px 0 0}
+.recentStats span,.recentLine p{font-size:13px;color:var(--sub)}
+.recentItem summary{margin-top:10px;color:var(--accent);cursor:pointer;font-size:13px}
+.recentItem details .recentLine{margin:12px 0 0 10px;border-left:3px solid var(--line);padding-left:12px}
+@media(max-width:760px){
+ .recentLine{align-items:flex-start;flex-direction:column}
+ .recentLine>div{width:100%}
+ .recentItem{padding:12px}
+ .recentActions{gap:6px;flex-wrap:wrap}
+ .recentActions button{padding:7px 10px}
+}

@@ -1,0 +1,54 @@
+译笺非商业许可协议 1.0
+Tavern Ink Noncommercial License 1.0
+
+版权所有 © 2027 RandyLuaW 及译笺贡献者。保留未明确授予的权利。
+官方仓库 https://github.com/RandyLuaW/tavern-ink
+
+一、适用范围
+
+本协议适用于译笺的程序、源代码、文档、界面和随附示例，另有许可声明的材料除外。下文的“本软件”包括原版、修改版以及其中受著作权保护的部分。使用者可以是个人或组织。
+
+二、免费使用、修改与分享
+
+在遵守本协议的前提下，权利人授予你全球范围、免许可费、非独占的权利，允许你出于非商业目的运行、研究、复制和修改本软件，免费向他人提供原版或修改版，并以非商业方式免费提供基于本软件的网络服务。你无需另行申请许可。个人修改无需公开。
+
+三、禁止任何商业使用
+
+不得以直接或间接获得商业利益、报酬、营收或商业竞争优势为目的使用本软件。禁止的情形包括但不限于以下各项。
+
+1. 出售、出租、付费分发本软件，或通过订阅、会员、积分、付费下载、广告变现、付费代部署、付费翻译服务或其他方式获利。
+2. 将本软件的全部或任何部分嵌入、链接、打包、捆绑、附赠或集成到任何商业软件、产品、平台、插件或服务中。免费模块、免费试用、赠品和不单独计价的组件同样受限。
+3. 在其他商业项目中复制、移植、改编、合并或复用本软件的代码，或使用修改版、派生版本、接口封装、网络代理等方式实现前述商业用途。
+4. 将本软件用于商业项目的研发、交付、内部生产、商业运营或推广，包括向客户交付有偿成果。是否单独对本软件收费不影响本条的适用。
+
+四、分享原版或修改版的条件
+
+1. 向他人分发或提供使用时必须免费，保留版权声明、本协议、NOTICE.txt、第三方声明及官方仓库链接，并使接收者能够方便地查阅。网络服务须在可见页面提供上述信息。
+2. 修改版应清楚标注修改者、主要变更及其与官方版本的区别。不得冒充官方版本或暗示原作者背书。
+3. 分发本软件及其修改版时，对本软件及其派生部分沿用本协议，不得授予商业使用权，也不得额外限制接收者依本协议享有的免费使用、修改与分享权利。
+
+五、其他权利与费用
+
+本协议不改变第三方材料的原许可，也不对用户导入的内容或译文主张权利。使用本软件的行为仍须遵守第三条。使用者应自行取得所处理材料所需的权利。个人非商业使用时向独立第三方支付模型或网络费用本身不构成商业使用。本协议不限制适用法律规定的、无需权利人许可即可行使的权利。
+
+六、免责、终止与效力
+
+在法律允许的范围内，本软件按现状提供，不保证结果准确、适用于特定用途或不会丢失数据。权利人及贡献者不对因使用本软件产生的损失承担责任。违反本协议将终止本协议授予你的权利，你应停止未经授权的使用和分发。个别条款无效不影响其余条款。本协议以中文为准，英文仅供参考。
+
+---
+
+Tavern Ink Noncommercial License 1.0
+Copyright © 2027 RandyLuaW and Tavern Ink contributors. All rights not expressly granted are reserved.
+Official repository https://github.com/RandyLuaW/tavern-ink
+
+1. Scope. This license covers the program, source code, documentation, interface and examples, except material separately licensed. “Software” includes the original, modifications and copyrightable portions. Individuals and organizations may use it.
+
+2. Grant. Subject to these terms, you have a worldwide, royalty-free, nonexclusive right to run, study, copy and modify the Software for noncommercial purposes, to share original and modified versions with others free of charge, and to offer free noncommercial online services based on it. No separate application is required. Private changes need not be published.
+
+3. No commercial use. Use for any direct or indirect commercial benefit, compensation, revenue or business advantage is prohibited. This includes sales, rentals, paid distribution, subscriptions, membership or credit systems, paid downloads, advertising revenue, paid deployment or translation services and other monetization. You must not embed, link, bundle, give away or integrate any part in any commercial product, software, platform, plugin or service, even as a free, trial or unpriced component. You must not copy, port, adapt, merge or reuse code in any commercial project, or employ forks, wrappers, proxies or other arrangements for these purposes. Commercial development, delivery, internal production, operations, promotion and paid client work are prohibited even if the Software has no separate price.
+
+4. Sharing. All distribution and access must be free of charge. Keep the copyright notices, this license, NOTICE.txt, third-party notices and the official repository link readily accessible to recipients, including on a visible page for a network service. Identify modifications, their authors and key differences from the official version. Do not imply official status or endorsement. Distribute the Software and its derivatives under these same terms, without granting commercial rights or imposing additional restrictions on the right to use, modify and share free of charge.
+
+5. Other rights. Third-party licenses are unaffected. No ownership of user inputs or translations is claimed. Use of the Software remains subject to section 3. Obtain necessary rights to the materials you process. Paying an independent provider for model or network usage for personal noncommercial purposes does not itself make that use commercial. Rights exercisable without permission under applicable law are unaffected.
+
+6. Disclaimer and termination. To the extent permitted by law, the Software is supplied as is without warranties of accuracy, fitness or preservation of data. Rights holders and contributors disclaim liability for losses resulting from use. Breach terminates the rights granted to you. Stop unauthorized use and distribution. Invalid provisions do not affect the remainder. The Chinese text controls.

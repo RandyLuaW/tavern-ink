@@ -1,0 +1,40 @@
+{
+  "entries": {
+    "0": {
+      "uid": 0,
+      "key": ["Lantern Harbor"],
+      "keysecondary": [],
+      "comment": "Lantern Harbor",
+      "content": "At dusk, the lighthouse keeper hangs a green lantern on the pier. It guides the last ferry into Lantern Harbor.",
+      "constant": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "order": 100,
+      "position": 0,
+      "disable": false,
+      "excludeRecursion": false,
+      "preventRecursion": false,
+      "probability": 100,
+      "useProbability": true,
+      "displayIndex": 0
+    },
+    "1": {
+      "uid": 1,
+      "key": ["lighthouse keeper", "paper gull"],
+      "keysecondary": [],
+      "comment": "The Lighthouse Keeper",
+      "content": "The lighthouse keeper leaves a paper gull for {{user}} beneath the green lantern. Inside are the tide times for tomorrow.",
+      "constant": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "order": 90,
+      "position": 0,
+      "disable": false,
+      "excludeRecursion": false,
+      "preventRecursion": false,
+      "probability": 100,
+      "useProbability": true,
+      "displayIndex": 1
+    }
+  }
+}

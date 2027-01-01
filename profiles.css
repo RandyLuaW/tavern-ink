@@ -1,0 +1,92 @@
+.pi-modal {
+  width: min(1100px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+.pi-modal form {
+  display: flex;
+  flex-direction: column;
+  max-height: 94dvh;
+}
+.pi-modal .pi-title {padding: 16px 24px 12px}
+.pi-modal h2, .pi-modal h3 {margin: 0}
+.pi-modal h3 {font-size: 16px}
+.pi-modal p {margin: 4px 0 0; line-height: 1.5}
+.pi-modal label {margin: 0; min-width: 0; font-size: 13px}
+.pi-modal button {flex-shrink: 0; padding: 8px 12px}
+.pi-modal .bare {padding: 6px 8px}
+.pi-modal input, .pi-modal select {
+  width: 100%;
+  display: block;
+  margin-top: 4px;
+  height: 40px;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+.pi-modal select {cursor: pointer}
+.pi-modal .pi-error, .pi-modal .pi-remove {color: var(--warn)}
+.pi-panes {
+  display: grid;
+  grid-template-columns: minmax(176px, .9fr) minmax(395px, 2.1fr) minmax(210px, 1.1fr);
+  border-block: 1px solid var(--line);
+  overflow: auto;
+}
+.pi-panes section {min-width: 0; padding: 20px}
+.pi-nav {background: #f3f7f3}
+.pi-modal .pi-nav {padding: 16px 12px}
+.pi-line, .pi-footer {display: flex; align-items: center; gap: 8px}
+.pi-line label, .pi-line h3 {flex: 1}
+.pi-line:has(label) {align-items: flex-end}
+.pi-line:has(label) .bare {margin-bottom: 3px}
+.pi-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  margin: 4px 0;
+}
+.pi-item[aria-pressed=true] {background: var(--paper); color: var(--accent); border-color: #b6cfc4}
+.pi-item span, .pi-item strong {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pi-item span {font-size: 13px; color: var(--sub); font-weight: 400}
+.pi-list {max-height: 470px; overflow: auto; padding: 3px; scrollbar-width: thin}
+.pi-modal .pi-edit {border-inline: 1px solid var(--line); padding-top: 16px}
+.pi-edit > label, .pi-edit > .pi-line + .pi-line, .pi-edit > p + .pi-line, .pi-pair, .pi-triple {margin-top: 12px}
+.pi-edit > label + .pi-line {margin-top: 12px}
+.pi-pair, .pi-triple {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px}
+.pi-triple {grid-template-columns: 1.3fr 1fr 1fr}
+.pi-modal .pi-models {margin-top: 8px; background-color: var(--wash); color: var(--accent)}
+.pi-routes {background-color: #fafbf7}
+.pi-modal .pi-routes label {margin: 18px 0}
+.pi-footer {padding: 12px 24px}
+.pi-modal .pi-footer p {flex: 1; margin: 0}
+@media(max-width: 880px) {
+  .pi-panes {grid-template-columns: minmax(184px,1fr) minmax(0,2.2fr)}
+  .pi-routes {grid-column: 1/-1; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px}
+  .pi-routes h3, .pi-routes p {grid-column: 1/-1}
+  .pi-modal .pi-routes label {margin: 0}
+}
+@media(max-width: 660px) {
+  .pi-panes {display: block}
+  .pi-panes section, .pi-modal .pi-title, .pi-footer {padding: 12px}
+  .pi-modal .pi-edit {border-inline: 0; border-top: 1px solid var(--line)}
+  .pi-list {display: flex; overflow-x: auto; gap: 4px}
+  .pi-item {width: min(75%,200px)}
+  .pi-footer {flex-wrap: wrap; justify-content: flex-end}
+  .pi-modal .pi-footer p {flex-basis: 100%}
+  .pi-triple {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .pi-triple label:first-child {grid-column: 1/-1}
+  .pi-edit h3 {font-size: 14px}
+}
+@media(max-width: 420px) {
+  .pi-pair, .pi-routes {grid-template-columns: minmax(0,1fr)}
+}

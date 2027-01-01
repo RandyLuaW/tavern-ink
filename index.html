@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>译笺 · 酒馆汉化</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script defer src="core.js"></script>
+<link rel="stylesheet" href="profiles.css">
+<link rel="stylesheet" href="terms.css">
+<script defer src="profiles.js"></script>
+<script defer src="cards.js"></script>
+<script defer src="app.js"></script>
+<script defer src="terms.js"></script>
+<script defer src="reuse.js"></script>
+<script defer src="book.js"></script>
+<script defer src="aliases.js"></script>
+<script defer src="review.js"></script>
+<script defer src="quality.js"></script>
+<script defer src="history.js"></script>
+<script defer src="projects.js"></script>
+<link rel="stylesheet" href="history.css">
+<link rel="stylesheet" href="projects.css">
+<link rel="stylesheet" href="quality.css">
+<link rel="stylesheet" href="tools.css">
+<link rel="stylesheet" href="trace.css">
+<script defer src="prompts.js"></script>
+<script defer src="trace.js"></script>
+<script defer src="tools.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#226353"/><path d="M7 24q5-4 11 1 5-5 11-2M8 20v-9q5 0 8 3m4 5Q20 8 30 6q-1 10-10 13l-3 4" stroke="#fffbe9" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>译笺</div>
+  <span class="sub">SillyTavern 汉化工作台</span>
+  <div class="grow"></div>
+  <button class="bare" id="home" hidden>项目首页</button>
+  <button class="bare" id="settings">商源与路由</button>
+  <button class="bare" id="toolSettings">翻译设置</button>
+  <button class="bare" id="showTrace" data-log>运行日志</button>
+  <button type="button" class="bare" id="licenseBtn" title="免费与禁止商业使用声明">免费声明</button>
+  <button id="library" hidden>专属术语库</button>
+  <button id="save" hidden>备份进度</button>
+  <button class="primary" id="export" hidden>导出副本</button>
+</header>
+<main id="intro">
+  <article>
+    <div class="hero">
+      <svg class="hill" viewBox="0 0 550 235" aria-hidden="true">
+        <circle cx="370" cy="81" r="45" fill="#dd946b"/>
+        <path fill="#d2dfd4" d="M0 216Q51 167 100 161T209 105L257 128 333 89 415 140 550 75V235H0"/>
+        <path fill="#99bcb0" d="M34 231L138 163 197 183 299 119 364 162 483 104 550 142V235Z"/>
+        <path fill="#659689" d="M0 233Q73 231 144 190L181 205Q242 185 298 158L370 191 432 154 550 174V235Z"/>
+        <path fill="#326a5c" d="M0 235Q158 234 240 209T362 208Q439 183 550 96V235Z"/>
+        <g fill="#214f43"><path id="pine" d="M0 0l-6 17 4-1-9 16 6-2-10 16 13-3v10h4V43l13 3L5 30l6 2-9-16 4 1Z" transform="translate(447 141)"/>
+        <path d="M217 235Q287 201 339 218T550 137V235Z"/>
+        <use href="#pine" x="33" y="-18"/><use href="#pine" x="49" y="-4"/><use href="#pine" x="72" y="-48"/><use href="#pine" x="-24" y="26"/></g>
+        <g fill="none" stroke="#346355" stroke-width="2" stroke-linecap="round"><path d="M197 58q9-2 14 5 1-6 11-10m13-11q6 0 10 4 2-4 9-6m-110 61q5 0 9 4 2-5 8-6"/></g>
+      </svg>
+      <div><small>角色卡 &nbsp; / &nbsp; 世界书 &nbsp; / &nbsp; 聊天补全预设</small>
+      <h1>给酒馆，添一份中文。</h1>
+      <p>对照原文翻译，保留触发词、宏和提示词顺序。</p></div>
+    </div>
+    <div class="pad">
+      <button id="open">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M3 14v5q0 2 2 2h14q2 0 2-2v-5"/></svg>
+        <strong>拖入 JSON / PNG，或点击选择文件</strong>
+        <span>支持角色卡及内嵌世界书 · 每次一个文件</span>
+      </button>
+      <div class="samples"><span>先用示例试试</span><button id="demoBook">世界书 <b>↗</b></button><button id="demoPreset">预设 <b>↗</b></button></div>
+    </div>
+  </article>
+  <section id="recent" aria-label="历史项目"></section>
+  <p class="foot">原件、草稿和词库自动存入此浏览器。清除站点数据会删除历史，请定期备份。仅确认任务后发送相关内容。</p>
+</main>
+<main id="desk" hidden>
+  <section class="top">
+    <div class="grow"><small id="kind"></small><h2 id="filename"></h2><span id="summary"></span> <span id="savedState"></span></div>
+    <div class="actions"><button id="newVersion">导入新版</button><button id="resume">恢复进度</button><button class="primary" id="batch">翻译未译项</button></div>
+  </section>
+  <div id="checks">
+    <button id="bookCheck" hidden></button>
+    <button id="reviewCheck">译后复检</button>
+    <span id="checkNote" role="status"></span>
+  </div>
+  <progress id="meter" value="0" max="1"></progress>
+  <div class="split">
+    <aside>
+      <div class="filters"><input id="query" type="search" placeholder="搜索标题、正文或触发词" aria-label="搜索">
+        <select id="filter" aria-label="按状态筛选"><option value="all">全部</option><option>未译</option><option>待修复</option><option>已译</option><option>已保护</option><optgroup id="changeFilters" label="版本对比"><option>已复用</option><option>已改动</option><option>新增</option><option>需确认</option></optgroup></select>
+      </div>
+      <div id="list"></div>
+    </aside>
+    <article id="editor">
+      <div class="heading"><div class="grow"><small id="path"></small><h2 id="title"></h2></div>
+      <button id="prev" aria-label="上一条">↑</button><button id="next" aria-label="下一条">↓</button></div>
+      <div id="meta"></div>
+      <details id="oldDraft" hidden><summary>对照上一版原文和译文</summary><div id="oldText"></div></details>
+      <div class="pair"><section><div class="label">原文 <div><button class="bare" id="lookup">查译名</button><button class="bare" id="copy">带入原文</button></div></div>
+      <div id="source"></div></section>
+      <section><div class="label"><label for="draft">简体中文</label><button id="single" class="bare">翻译本条</button></div>
+      <textarea id="draft" spellcheck="false" placeholder="在此输入译文，留空则保留原文"></textarea></section></div>
+      <div id="note" role="status"></div>
+      <div class="bottom"><span id="counter"></span><div class="grow"></div><button id="skip">下一条未译 →</button></div>
+    </article>
+    <div id="empty" hidden>此筛选下没有匹配的条目。<button id="clear">显示全部</button></div>
+  </div>
+</main>
+<footer class="app-license-foot">
+  <p><strong>免费非商业使用</strong>：允许免费使用、修改与免费再分发修改版；禁止一切形式商用及商业软件或商业项目复用本软件代码。 <button type="button" class="bare" id="licenseFootBtn">查看完整声明与许可</button></p>
+</footer>
+<input type="file" id="upgradeFile" accept=".json,.png" hidden>
+<dialog id="upgradeDialog">
+  <h2>比较新旧版本</h2>
+  <p id="compareTitle"></p><div id="compareCounts"></div>
+  <p id="compareNote"></p>
+  <label><input id="keepTerms" type="checkbox"> <span id="carryCount"></span></label>
+    <label id="carryAliasLine" hidden><input id="keepAliases" type="checkbox"> <span id="carryAliases"></span></label>
+  <div class="actions"><button data-close>取消</button><button id="confirmUpgrade" class="primary">创建新版本</button></div>
+</dialog>
+<input type="file" id="file" accept=".json,.png" hidden>
+<input type="file" id="progressFile" accept=".json" hidden>
+<dialog id="lookupDialog">
+  <form id="lookupForm">
+    <h2>查译名</h2>
+    <label>要查证的词或设定<input id="lookupText" placeholder="可在原文中选词后点击查译名" maxlength="200" required></label>
+    <label>作品或世界观（选填）<input id="lookupWorld" maxlength="120"></label>
+    <p id="lookupNote"></p>
+    <div class="actions"><button type="button" class="bare" data-log>运行日志</button><button type="button" data-close>取消</button><button class="primary" id="lookupGo">浏览器搜索</button></div>
+  </form>
+</dialog>
+<dialog id="termDialog" aria-labelledby="tt">
+  <div class="tbar"><h2 id="tt">专属术语库</h2><span id="tSave" role="status"></span><div class="grow"></div>
+    <button id="tImport">导入词库</button><button id="tExport">导出词库</button><button id="tDone">完成</button></div>
+  <input type="file" id="tFile" accept=".json" hidden>
+  <p id="tFileName"></p>
+  <div class="tsteps">
+    <div><button class="primary" id="analysis">整卡分析</button><span id="analysisRoute"></span></div>
+    <div><button id="research">浏览器查证</button><span id="researchRoute"></span></div>
+    <div><button id="refine">精翻所选</button><span id="refineRoute"></span></div>
+  </div>
+  <div class="tbar"><input id="world" maxlength="240" placeholder="公开检索背景，如作品名、版本或世界观（选填）" aria-label="公开检索背景">
+    <span>Agent 用本机浏览器搜索公开网页</span></div>
+  <details id="tPreview"><summary id="tRange"></summary><pre id="tSource"></pre></details>
+  <label>世界观与翻译规范<textarea rows="2" id="tSummary" placeholder="整卡分析后生成，也可手填。随正文提供给翻译模型。"></textarea></label>
+  <div class="tbar"><button id="tAll">全选</button><button id="tAdd">＋ 添加术语</button><span id="tCount"></span><div class="grow"></div>
+    <button id="tUndo" disabled>撤销上次任务</button></div>
+  <p class="tHint">勾选用于核实和精翻。正文翻译自动使用全部已填译名的命中词。修改后保存在本浏览器，建议导出备份。</p>
+  <div id="tRows"></div>
+  <div class="tbar" id="tFooter"><span id="tMessage" role="status"></span><div class="grow"></div><button class="bare" data-log>运行日志</button><button id="tStop" hidden>停止任务</button></div>
+</dialog>
+<dialog id="toolDialog" aria-labelledby="toolsTitle">
+  <form id="toolForm">
+    <h2 id="toolsTitle">翻译设置</h2>
+    <div class="toolTabs" role="tablist" aria-label="翻译设置">
+      <button id="speedTab" type="button" role="tab" aria-selected="true" aria-controls="speedPane">合批与并发</button>
+      <button id="promptsTab" type="button" role="tab" aria-selected="false" aria-controls="promptsPane" tabindex="-1">工具提示词</button>
+    </div>
+    <section role="tabpanel" id="speedPane" aria-labelledby="speedTab">
+      <div class="limits">
+        <label>每批最多条数 <small>1–32</small><input id="prefSize" type="number" min="1" max="32" required></label>
+        <label>同时请求数 <small>1–8</small><input id="prefJobs" type="number" min="1" max="8" required></label>
+      </div>
+      <p id="speedExample"></p>
+      <p>仅用于正文翻译。长条目会自动缩小批次。若模型不能按编号返回 JSON，可将每批改为 1 条，仍可并发。遇到限流请降低同时请求数。</p>
+    </section>
+    <section role="tabpanel" id="promptsPane" aria-labelledby="promptsTab" hidden>
+      <div class="toolLine">
+        <select id="promptTask" aria-label="选择工具"></select>
+        <button type="button" id="promptDefault" class="bare">恢复此项默认</button>
+      </div>
+      <label for="promptText" id="promptLabel">翻译要求</label>
+      <textarea id="promptText" spellcheck="false" rows="6"></textarea>
+      <div class="toolLine"><small>保留固定的数据格式和保护规则。请勿填入密钥。</small><small id="promptCount"></small></div>
+      <details id="promptDetails">
+        <summary>预览完整系统提示词</summary>
+        <select id="previewMode" aria-label="预览翻译模式"><option value="batch">合批</option><option value="single">单条</option></select>
+        <pre id="promptPreview"></pre>
+      </details>
+    </section>
+    <div class="toolLine toolFoot">
+      <span id="toolsNote" role="status">保存在本浏览器，对所有项目生效。</span>
+      <button type="button" data-close>取消</button>
+      <button type="submit" class="primary">保存设置</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="config">
+  <form id="configure">
+    <h2>确认翻译</h2>
+    <p id="chosenRoute"></p>
+    <div class="limits" id="runLimits">
+      <label>每批最多条数<input id="runSize" type="number" min="1" max="32" required></label>
+      <label>同时请求数<input id="runJobs" type="number" min="1" max="8" required></label>
+    </div>
+    <div class="toolLine"><span id="promptState"></span><button type="button" id="editPrompt" class="bare">工具提示词</button></div>
+    <label>本次补充术语（可选）<textarea id="terms" rows="3" placeholder="每行一组，例如 Rivergate = 河门镇"></textarea></label>
+    <section id="preflight" hidden>
+      <label><input type="checkbox" id="verifyFirst"> 让 Agent 用浏览器查证命中词</label>
+      <p id="researchInfo"></p>
+      <details><summary id="researchCount"></summary><p id="researchList"></p></details>
+    </section>
+    <p id="sendInfo"></p>
+    <div class="actions"><button type="button" data-close>取消</button><button id="apply" class="primary">应用到本页</button></div>
+  </form>
+</dialog>
+<dialog id="bookDialog" aria-labelledby="bookHeading">
+  <div class="qualityHead"><h2 id="bookHeading">世界书与触发词</h2><button class="bare" data-log>运行日志</button><button data-close>取消</button></div>
+  <div class="qualityBody">
+    <div id="bookFindings"></div>
+    <label id="compatLine"><input id="compat" type="checkbox"> 导出时修复为酒馆兼容格式</label>
+    <p id="compatHint"></p>
+    <section id="aliasPanel">
+      <h3>中文触发词</h3>
+      <p>保留原词，勾选后追加到主关键词。跳过常驻、停用、正则和宏。宽泛译名可能导致误触发。</p>
+      <div class="qualityBar"><button id="aliasCareful">选取非短词且不重复的候选</button><button id="aliasAll">全选所有分组</button><button id="aliasNone">清空选择</button><button id="aliasModel">模型补全</button><span id="aliasStatus" role="status"></span></div>
+      <div id="aliasRows"></div>
+    </section>
+  </div>
+  <div class="qualityFoot"><span id="aliasCount"></span><button id="bookApply" class="primary">保存导出设置</button></div>
+</dialog>
+<dialog id="reviewDialog" aria-labelledby="reviewHeading">
+  <div class="qualityHead"><h2 id="reviewHeading">译后复检</h2><button class="bare" data-log>运行日志</button><button data-close>返回编辑</button></div>
+  <div class="qualityBody">
+    <div id="reviewStats"></div>
+    <p>本机检查标记、换行、未译内容和术语。点击问题可定位原文，警告仅供核对。</p>
+    <div class="qualityBar"><button id="semantic">模型校对译文</button><span id="proofStatus" role="status"></span></div>
+    <div id="reviewRows"></div>
+  </div>
+  <div class="qualityFoot"><span>模型校对使用术语精翻路由，建议不会自动改稿。</span><button class="primary" id="reviewExport">导出副本</button></div>
+</dialog>
+<dialog id="output">
+  <form id="download">
+    <h2>导出酒馆副本</h2>
+    <p id="result"></p>
+    <div class="exportCheck"><button type="button" id="exportReview"></button><button type="button" id="exportBook" hidden></button></div>
+    <p id="exportAlert"></p>
+    <label>副本文件名<input required id="newFile"></label>
+    <label id="presetLabel">酒馆内预设名称<input id="newName"></label>
+    <p id="warning"></p>
+    <div class="actions"><button type="button" data-close>返回编辑</button><button class="primary">下载副本</button></div>
+  </form>
+</dialog>
+<dialog id="licenseDialog" class="license-dialog" aria-labelledby="licenseTitle">
+  <h2 id="licenseTitle">免费与禁止商业使用声明</h2>
+  <p class="license-sub">Free &amp; Non-Commercial Notice · 自定义许可（源码公开 / source-available，非 OSI 开源许可）</p>
+  <section class="license-zh" lang="zh-CN" aria-label="中文声明">
+    <p>「译笺」采用自定义非商业许可公开源代码。<strong>本软件完全免费</strong>：你可以免费使用、复制和修改本软件，并以免费方式向他人分发原版或修改版（分发时须保留版权声明、许可协议、NOTICE 及第三方声明文件，注明官方来源链接，并标明修改者与主要变更，不得冒充官方版本）。</p>
+    <p><strong>禁止一切形式的商业使用</strong>：不得出售本软件或其修改版，不得通过付费下载、会员订阅、积分兑换、付费解锁或任何变相收费方式提供本软件（含作为网络服务收费提供）；不得将本软件的全部或部分打包、嵌入、合并进其他商业软件、商业产品，也不得在任何商业项目或商用项目中复用本软件的代码。</p>
+    <p><strong>请勿从任何付费渠道购买本软件</strong>，也不要付费获取他人打包的本软件或修改版。如果你已经为本软件付费，请立即联系收费方办理<strong>退款</strong>。</p>
+    <p>修改版再分发时必须继续沿用相同的非商业条款。调用第三方模型接口产生的费用由相应模型服务商按你的账户规则收取，与本软件的免费许可无关，请自行遵守服务商的使用条款。</p>
+    <p>本软件按“原样”提供，不附带任何明示或默示担保。完整法律条款以仓库根目录的许可文件为准；许可版本号：1.0。</p>
+  </section>
+  <hr class="license-sep">
+  <section class="license-en" lang="en" aria-label="English Notice">
+    <p>Tavern Ink is source-available software under a custom non-commercial license (it is not OSI-approved open source). <strong>This software is free of charge</strong>: you may use, copy, modify, and redistribute the original or modified versions free of charge, provided you keep the copyright and license notices (including NOTICE and third-party notices), state your author attribution and main changes, do not imply official status, and include the source repository link.</p>
+    <p><strong>ALL COMMERCIAL USE IS PROHIBITED</strong>: you may not sell the software or modified versions, charge via paid downloads, subscriptions, credits, paywalls, or provide it as a paid network service, nor bundle, embed, or include it (in whole or in part) in commercial software or commercial products, or reuse its code in commercial projects.</p>
+    <p><strong>Do not purchase this software from any paid channel.</strong> If you have paid to obtain it or a modified copy of it, request a <strong>refund</strong> from the seller immediately.</p>
+    <p>Redistributed modified versions must remain under these same non-commercial terms. Fees for third-party model APIs, if any, are charged by those providers under your own account terms and are unrelated to this free license.</p>
+    <p>The software is provided AS IS, without warranty of any kind. See the license file in the repository root for full terms. License version: 1.0.</p>
+  </section>
+  <p class="license-official">官方仓库 / Official repository：<a href="https://github.com/RandyLuaW/tavern-ink" target="_blank" rel="noopener noreferrer">https://github.com/RandyLuaW/tavern-ink</a></p>
+  <div class="license-actions">
+    <button type="button" class="bare" id="licenseClose">关闭</button>
+    <button type="button" class="primary" id="licenseAck">我已知悉 · I Understand</button>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
+
+
+
+
+
+

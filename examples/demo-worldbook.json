@@ -1,0 +1,71 @@
+{
+  "name": "潮汐观测站",
+  "entries": {
+    "0": {
+      "uid": 0,
+      "comment": "雾潮群岛 · 观潮琉璃塔",
+      "key": ["Tideglass Observatory"],
+      "keysecondary": ["basalt cliff"],
+      "content": "Tideglass Observatory stands on a basalt cliff above the mist sea, where brass horns record the pulse of the tides.",
+      "constant": false,
+      "order": 100,
+      "position": 0,
+      "disable": false
+    },
+    "1": {
+      "uid": 1,
+      "comment": "守潮人 · 瑟琳",
+      "key": ["Seren"],
+      "keysecondary": ["tide warden"],
+      "content": "Seren, the tide warden, tunes crystal chimes at dawn to calm the undertow near Glass Reef.",
+      "constant": false,
+      "order": 110,
+      "position": 0,
+      "disable": false
+    },
+    "2": {
+      "uid": 2,
+      "comment": "琉璃礁与银色潜流",
+      "key": ["Glass Reef"],
+      "keysecondary": ["silver currents"],
+      "content": "Beneath Glass Reef, silver currents carry glowing spores toward the sunken bell tower.",
+      "constant": false,
+      "order": 120,
+      "position": 0,
+      "disable": false
+    },
+    "3": {
+      "uid": 3,
+      "comment": "常驻设定 · 平潮晨历法",
+      "key": [],
+      "keysecondary": [],
+      "content": "Every seventh dawn is called a Stillwater morning, when the sea becomes mirror-smooth for exactly one hour.",
+      "constant": true,
+      "order": 90,
+      "position": 0,
+      "disable": false
+    },
+    "4": {
+      "uid": 4,
+      "comment": "道具 · 铜制听潮筒",
+      "key": ["Sounding Tube"],
+      "keysecondary": ["brass tube"],
+      "content": "A brass Sounding Tube hums softly when submerged, revealing hidden caverns beneath the island.",
+      "constant": false,
+      "order": 130,
+      "position": 0,
+      "disable": false
+    },
+    "5": {
+      "uid": 5,
+      "comment": "[InitVar] 初始潮汐变量",
+      "key": [],
+      "keysecondary": [],
+      "content": "tide_gauge: 3",
+      "constant": false,
+      "order": 80,
+      "position": 0,
+      "disable": true
+    }
+  }
+}

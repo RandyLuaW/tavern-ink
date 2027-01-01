@@ -1,0 +1,15 @@
+译笺 · 第三方说明
+
+本项目使用 Node.js 24 内置模块。运行时、浏览器和 Python 均由使用者自行安装，本项目不分发这些软件。
+Node.js https://nodejs.org/
+Python https://www.python.org/
+
+SillyTavern 是独立项目。本工具用于处理与其兼容的文件格式，由独立开发者维护。
+https://github.com/SillyTavern/SillyTavern
+
+产品调研参考了 everyback 的 CharX_card_translation_workbench。
+https://github.com/everyback/CharX_card_translation_workbench
+该项目具有独立许可，其代码、安装包及素材不随本项目分发。本项目的非商业许可不适用于该项目。
+
+第三方模型与检索服务受各自的使用条款及隐私政策约束。
+请仅处理你有权使用的素材。示例世界书为本项目创作的虚构内容。

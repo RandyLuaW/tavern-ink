@@ -1,0 +1,16 @@
+译笺 Tavern Ink
+© 2027 RandyLuaW 及译笺贡献者
+官方仓库 https://github.com/RandyLuaW/tavern-ink
+
+本软件完全免费，源码公开，仅限非商业使用。
+可以免费使用、修改、分享原版和修改版。禁止任何商业使用，禁止捆绑进商业软件，禁止商业项目复用本软件代码。
+若有人收取本软件的购买或下载费用，请保留凭证并向销售方或交易平台申请退款。
+独立模型服务可能另行计费。分享时请保留本声明、LICENSE 和 THIRD-PARTY-NOTICES.txt。
+完整条款见 LICENSE。
+
+Tavern Ink is free of charge and source-available for noncommercial use only.
+You may use, modify and share original or modified copies for free. All commercial use,
+bundling with commercial software and code reuse in commercial projects are prohibited.
+If you paid for the software or download, keep the receipt and request a refund from the seller or platform.
+Independent model services may charge separately. Keep this notice, LICENSE and
+THIRD-PARTY-NOTICES.txt when sharing. See LICENSE for the complete terms.
